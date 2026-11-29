@@ -41,7 +41,7 @@ export function StickyBuyBar({
     <div
       role="region"
       aria-label="Add to cart"
-      className={`fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl transition-transform duration-500 ease-[var(--ease-settle)] ${footerVisible ? "translate-y-full" : "translate-y-0"}`}
+      className={`fixed inset-x-0 bottom-0 z-40 lg:hidden border-t border-border bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl transition-transform duration-500 ease-[var(--ease-settle)] ${footerVisible ? "translate-y-full" : "translate-y-0"}`}
     >
       <div className="container-page flex items-center gap-3 py-3">
         <div className="hidden min-w-0 flex-1 sm:block">

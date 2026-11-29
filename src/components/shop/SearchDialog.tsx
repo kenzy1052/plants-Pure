@@ -64,7 +64,7 @@ export function SearchDialog({ open, onOpenChange }: { open: boolean; onOpenChan
               onClick={() => onOpenChange(false)}
               className="flex items-center gap-4 rounded-2xl p-3 transition-colors hover:bg-container"
             >
-              <div className="h-14 w-12 overflow-hidden rounded-xl bg-container">
+              <div className="h-14 w-12 overflow-hidden rounded-sm bg-container">
                 <ProductImage src={p.images[0]?.url} alt={p.title} w={120} />
               </div>
               <div className="min-w-0 flex-1">

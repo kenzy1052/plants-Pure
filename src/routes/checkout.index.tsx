@@ -251,7 +251,7 @@ function Checkout() {
             <ul className="mt-6 divide-y divide-border">
               {lines.map((l) => (
                 <li key={l.productId} className="flex items-center gap-4 py-4">
-                  <div className="h-16 w-14 shrink-0 overflow-hidden rounded-xl bg-surface">
+                  <div className="h-16 w-14 shrink-0 overflow-hidden rounded-sm bg-surface">
                     <ProductImage src={l.image} alt={l.title} w={140} />
                   </div>
                   <div className="min-w-0 flex-1">

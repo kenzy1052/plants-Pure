@@ -15,8 +15,13 @@ export function toMinorUnits(amount: string | number): number {
   return sign ? -minor : minor;
 }
 
-export function formatGHS(amount: number | string): string {
+/** The amount on its own, e.g. "1,250.00" — used where the symbol is written once for a pair of prices. */
+export function formatAmount(amount: number | string): string {
   const n = typeof amount === "string" ? Number(amount) : amount;
   const v = Number.isFinite(n) ? n : 0;
-  return `${CURRENCY_SYMBOL} ${v.toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return v.toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+export function formatGHS(amount: number | string): string {
+  return `${CURRENCY_SYMBOL} ${formatAmount(amount)}`;
 }

@@ -9,3 +9,17 @@
 - src/routes/about.tsx: story, mission and vision paragraphs use one font size
 
 Optional clean-up: delete the old, now-unused src/assets/ranges/{spices,herbs,oils}-{bottle,pouch}.webp files.
+
+# Update 3: files to copy over the repo (same paths)
+
+- src/assets/hero/hero-{320,380,640,740,1024,laptop,landscape}.webp (NEW): table hero for each screen size, including sideways phones
+- src/components/site/Hero.tsx + signature.css: centred hero; rotating seal and ribbon removed
+- src/components/site/Header.tsx + src/styles.css: scroll line under the navbar removed
+- src/components/site/JourneyTimeline.tsx + src/styles.css: red line travels node to node, back and forth; bottom bar removed
+- src/components/site/ProductDiscovery.tsx + signature.css: new arched-card carousel; selector strip removed
+- src/components/site/Footer.tsx, SubscribeForm.tsx, footer.css (NEW), growth.css: new footer
+- src/styles.css: adds the --gold token
+- src/test/hero.test.tsx, journey.test.tsx and AGENTS.md updated
+
+Delete: src/components/site/ScrollProgress.tsx, src/assets/hero-still-life-light.webp, src/assets/hero-still-life-dark.webp
+

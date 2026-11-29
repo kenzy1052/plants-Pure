@@ -7,6 +7,26 @@
 >
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
+
+## What Lovable manages
+
+Rules outside this block are the project's own. Change the pieces below in
+Lovable, not by hand. With the [Lovable MCP](https://mcp.lovable.dev)
+connected, `send_message` asks Lovable to do it; otherwise ask the user to
+use the editor.
+
+- **Database.** Do not add or edit `supabase/migrations/` or `drizzle/`.
+  Ask Lovable to change the schema.
+- **Generated files.** Do not edit a file whose header says it is automatically
+  generated.
+- **AI gateway.** Keep model calls on Lovable's gateway, and keep
+  `LOVABLE_API_KEY` out of browser code.
+- **Connectors.** Lovable provides native connectors. `list_connectors` shows
+  which are enabled; `add_connector` only returns the dashboard link. When a
+  connector is enabled, calls go through the connector gateway and need
+  `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
+  own key and store it in Secrets.
+- **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
 # Project rules
@@ -16,8 +36,35 @@
 - Prices, fees, stock and totals are computed by the database; the browser only sends product ids, quantities, zone and contact details — never trust client amounts.
 - A payment is "paid" only after a server-side Paystack verify (webhook or status check) — the redirect is just a hint.
 - Products, categories and images always come from the database / Cloudinary; never hardcode or invent catalogue data. Exception: editorial photography (hero, range rail, story) is the company's own, in `src/assets/company`; `ProductImage` falls back to the matching company photo only when a product has no database image.
-- No AI-generated or stock imagery anywhere — company photography only (client requirement).
+- No AI-generated or stock imagery anywhere — company photography only (client requirement). One exception, requested by the owner (Nov 2026): the home hero uses the table image they supplied (`src/assets/hero/`).
 - All colours/typography come from tokens and `type-*` utilities in `src/styles.css`; components never use raw colour classes.
 - Business facts live in `src/lib/business.ts` and must be published by the business; do not invent contact details or claims.
 - tsconfig keeps strict + noUncheckedIndexedAccess but disables exactOptionalPropertyTypes and noPropertyAccessFromIndexSignature: they added friction with Supabase row typing and router search params without catching real bugs.
 - Paystack callback URLs come from APP_URL or the caller's allow-listed Origin (src/lib/origin.ts): behind the proxy the server's request URL is an internal localhost address.
+
+## Design system (Phase 1)
+- All colours, type, spacing and motion come from tokens in src/styles.css; components never use hex or raw palette classes. Why: light and dark must switch without touching components.
+- Fonts are self-hosted in public/fonts (Playfair Display display, Manrope interface) and preloaded in __root.tsx. Why: no third-party font requests, no layout flash.
+- Theme state lives only in src/lib/theme.ts + ThemeProvider (key `pp-theme`, boot script in __root head). Why: one source of truth, flash-free; Phase 2 adds the visible control via useTheme().
+- Legacy Next.js files (src/app, Next-only libs) are excluded in tsconfig, not deleted. Why: preserved reference from the source project; not reachable from routes.
+
+## Navigation (Phase 2)
+- Desktop nav mode ("dock" default | "top") lives on `<html data-nav>`, set pre-paint by `navBootScript` and changed only via `setNavMode` in src/lib/nav-mode.ts (key `pp-nav-mode`); components show/hide with the `navtop:`/`navdock:` CSS variants. Why: no flash, no hydration mismatch, switching never reloads or scrolls.
+- The five primary destinations come from `PRIMARY_NAV` in src/components/site/nav/nav-items.ts; dock, top bar and mobile menu must stay in sync with it. Why: one list, no drift. Below lg the dock is hidden and the header + overlay menu is always used.
+
+## Hero (Phase 3)
+- Home uses `Hero` inside `.pp-home-stage` paired with `.pp-scroll-over` (`#discover-range`) in `src/routes/index.tsx`. Content is centred over the owner's table image; `<picture>` picks a composition per screen (320, 380, 640, 740, 1024, laptop, sideways phone) from `src/assets/hero/`, and the section carries the `dark` class so text stays legible. Why: each screen shape keeps every ingredient visible with zero JS.
+
+## Product discovery (Phase 4)
+- Discovery uses uniform background-removed transparent PNG cutouts of the existing company bottles (`src/assets/company/cutouts/*.png`), tilted in 3D with depth shadows and circular tinted hover/tap info discs; exact normalized pack-name matches enrich them with published catalogue rows, never guessed slugs or claims. Why: all 13 company products float at uniform scale without studio boxes while keeping live catalogue data accurate.
+- The home loader reuses the anonymous catalogue query; failures preserve editorial photos with an explicit unavailable-details state. Why: catalogue outages must not remove the homepage or fabricate stock.
+- ProductDiscovery is a single endless row of arched cards driven by `--x`/`--ad` CSS vars, without duplicate DOM and without a thumbnail selector (owner request); all pause reasons are combined before auto-advance. Why: drag, keyboard focus, hover, manual pause and visibility controls share one motion authority.
+
+## Company storytelling (Phase 5)
+- Home and About share CompanyStory, BrandValues and JourneyTimeline, reading only BUSINESS content; undated studio photos support the story, never individual historical milestones. Why: factual content and values cannot drift or imply undocumented events.
+- JourneyTimeline moves a red line node to node (glow, 1s pause), ping-ponging between 2020 and 2026 while in view, with roving-focus year tabs, Play/Pause, Previous/Next and reduced-motion pause. No separate progress bar and no page scroll-progress line (owner request).
+
+## Signature experience (Phase 6)
+- Hero, product orbit, mobile side dock, shop and product stage styles live in `src/components/site/signature.css`, imported by the components that use them. Why: keeps the large styles.css stable and each effect easy to find.
+- Below lg the header shows logo, Checkout, account and a morphing hamburger; the hamburger unfolds `MobileDock` (icons with labels, scrollable) under it instead of a full-screen menu. Why: client requested the dock pattern on phones.
+- Product page: inline quantity + add-to-cart from lg up, StickyBuyBar only below lg. Why: avoids two buy controls on desktop.

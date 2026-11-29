@@ -8,7 +8,15 @@ import { unsubscribeFromUpdates } from "@/lib/growth.functions";
 
 export const Route = createFileRoute("/unsubscribe")({
   validateSearch: (s) => z.object({ token: z.string().max(64).optional().catch(undefined) }).parse(s),
-  head: () => ({ meta: [{ title: "Unsubscribe | Plants & Pure" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({ meta: [
+    { title: "Unsubscribe | Plants & Pure" },
+    { name: "description", content: "Manage your Plants & Pure email updates." },
+    { property: "og:title", content: "Unsubscribe — Plants & Pure" },
+    { property: "og:description", content: "Manage your Plants & Pure email updates." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+    { name: "robots", content: "noindex, nofollow" },
+  ] }),
   component: Unsubscribe,
 });
 

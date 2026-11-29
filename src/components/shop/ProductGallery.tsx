@@ -4,6 +4,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
 import { ProductImage } from "@/components/shop/ProductCard";
 import { cn } from "@/lib/utils";
+import "@/components/site/signature.css";
 
 type Img = { url: string; alt?: string | null };
 
@@ -23,15 +24,23 @@ export function ProductGallery({ images, title, hero = false }: { images: Img[];
         onClick={() => setOpen(true)}
         aria-label={`Open ${title} photos in full screen`}
         className={cn(
-          "group relative flex items-center justify-center overflow-hidden bg-container",
-          // hero: a full-width photo on phones/tablets (the details card slides over it); a framed square from lg up
+          "pp-stage-tint group relative flex items-center justify-center overflow-hidden",
+          // hero: a full-width photo on phones/tablets (the details card slides over it); a tall rounded stage from lg up
           hero
-            ? "h-[52svh] max-h-[30rem] min-h-[18rem] w-full lg:mx-auto lg:aspect-square lg:h-auto lg:max-h-none lg:min-h-0 lg:w-[min(100%,68vh)] lg:rounded-[1.5rem]"
-            : "mx-auto aspect-square w-[min(100%,68vh)] rounded-[1.5rem]",
+            ? "h-[56svh] max-h-[32rem] min-h-[18rem] w-full lg:aspect-[5/6] lg:h-auto lg:max-h-[calc(100svh-8rem)] lg:min-h-0 lg:rounded-[2.5rem]"
+            : "mx-auto aspect-square w-[min(100%,68vh)] rounded-[2rem]",
         )}
       >
-        <ProductImage key={current?.url ?? "none"} src={current?.url} alt={current?.alt || title} w={1000} fit priority className="animate-in fade-in object-contain duration-500" />
-        <span className={cn("absolute right-3 inline-flex items-center gap-1.5 rounded-full bg-background/90 px-3 py-1.5 text-xs font-semibold shadow-soft backdrop-blur transition-transform group-hover:scale-105", hero ? "bottom-12 lg:bottom-3" : "bottom-3")}>
+        {hero && (
+          <span aria-hidden="true" className="pp-outline-title pointer-events-none absolute inset-x-0 top-1/2 hidden -translate-y-1/2 select-none truncate px-6 text-center text-[clamp(5rem,9vw,10rem)] font-semibold lg:block">
+            {title.split(" ")[0]}
+          </span>
+        )}
+        <span aria-hidden="true" className="absolute left-1/2 top-1/2 hidden aspect-square w-[62%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-forest/20 lg:block" />
+        <div className="relative h-full w-full transition-transform duration-[1200ms] ease-[var(--ease-settle)] lg:h-[82%] lg:w-[82%] lg:group-hover:scale-[1.03]">
+          <ProductImage key={current?.url ?? "none"} src={current?.url} alt={current?.alt || title} w={1000} fit priority className="animate-in fade-in object-contain mix-blend-multiply duration-500 dark:mix-blend-normal lg:rounded-[1.5rem]" />
+        </div>
+        <span className={cn("absolute right-3 inline-flex items-center gap-1.5 rounded-full bg-background/90 px-3 py-1.5 text-xs font-semibold shadow-soft backdrop-blur transition-transform group-hover:scale-105", hero ? "bottom-12 lg:bottom-5 lg:right-5" : "bottom-3")}>
           <Expand className="h-3.5 w-3.5" /> {images.length > 1 ? `${active + 1} / ${images.length}` : "View"}
         </span>
       </button>
@@ -47,9 +56,9 @@ export function ProductGallery({ images, title, hero = false }: { images: Img[];
       )}
 
       {images.length > 1 && (
-        <div className={cn("mx-auto mt-3 w-[min(100%,68vh)] gap-2 overflow-x-auto pb-1", hero ? "hidden lg:flex" : "flex")}>
+        <div className={cn("mx-auto mt-4 gap-2 overflow-x-auto pb-1", hero ? "hidden lg:flex" : "flex")}>
           {images.map((img, i) => (
-            <button key={img.url} type="button" onClick={() => setActive(i)} aria-label={`Show photo ${i + 1}`} aria-pressed={i === active} className={cn("h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-container ring-offset-2 ring-offset-background transition sm:h-20 sm:w-20", i === active ? "ring-2 ring-pepper" : "opacity-70 hover:opacity-100")}>
+            <button key={img.url} type="button" onClick={() => setActive(i)} aria-label={`Show photo ${i + 1}`} aria-pressed={i === active} className={cn("h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-container ring-offset-2 ring-offset-background transition sm:h-20 sm:w-20", i === active ? "ring-2 ring-pepper" : "opacity-70 hover:opacity-100")}>
               <ProductImage src={img.url} alt="" w={200} square />
             </button>
           ))}
@@ -110,7 +119,7 @@ function Slides({ images, title, start, onIndex }: { images: Img[]; title: strin
           <div className="flex h-full">
             {images.map((img, i) => (
               <div key={img.url} className="flex h-full min-w-0 shrink-0 grow-0 basis-full items-center justify-center p-4 sm:p-10">
-                <ProductImage src={img.url} alt={img.alt || `${title} — photo ${i + 1}`} w={1600} fit className="h-auto max-h-full w-auto max-w-full rounded-xl bg-transparent object-contain" priority={i === start} />
+                <ProductImage src={img.url} alt={img.alt || `${title} — photo ${i + 1}`} w={1600} fit className="h-auto max-h-full w-auto max-w-full rounded-sm bg-transparent object-contain" priority={i === start} />
               </div>
             ))}
           </div>

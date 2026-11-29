@@ -31,7 +31,7 @@ export function CartDrawer() {
             <ul className="flex-1 divide-y divide-border overflow-y-auto px-6">
               {lines.map((l) => (
                 <li key={l.productId} className="flex gap-4 py-5">
-                  <Link to="/product/$slug" params={{ slug: l.slug }} onClick={close} className="h-24 w-20 shrink-0 overflow-hidden rounded-2xl bg-container">
+                  <Link to="/product/$slug" params={{ slug: l.slug }} onClick={close} className="h-24 w-20 shrink-0 overflow-hidden rounded-md bg-container">
                     <ProductImage src={l.image} alt={l.title} w={200} />
                   </Link>
                   <div className="flex min-w-0 flex-1 flex-col">

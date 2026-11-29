@@ -1,0 +1,371 @@
+/* Signature experience (Phase 6): table hero, product carousel, mobile side dock, shop + product stage.
+ * Colours come only from the design tokens in src/styles.css. */
+
+/* ---------- Table hero: the picture fills the screen, the words sit in the middle ---------- */
+.pp-table-hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: max(40rem, 100svh);
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--foreground);
+}
+/* The picture starts under the phone / top-bar header so no ingredient hides behind it. */
+.pp-table-hero-picture {
+  position: absolute;
+  inset: 4.5rem 0 0 0;
+  z-index: -2;
+}
+.pp-table-hero-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  user-select: none;
+}
+/* A soft pool of shade behind the words keeps them readable on the grain. */
+.pp-table-hero-shade {
+  position: absolute;
+  inset: 4.5rem 0 0 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 62% 48% at 50% 50%,
+    color-mix(in oklab, var(--dark-bg) 66%, transparent) 0%,
+    color-mix(in oklab, var(--dark-bg) 40%, transparent) 55%,
+    transparent 100%
+  );
+}
+.pp-table-hero-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 56rem;
+  padding: 4.5rem 1.5rem 0;
+  text-align: center;
+}
+.pp-table-hero-title {
+  margin-top: 1rem;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(2.375rem, 0.35rem + 10.4vw, 5rem);
+  line-height: 0.96;
+  letter-spacing: -0.03em;
+  text-shadow: 0 3px 28px color-mix(in oklab, var(--dark-bg) 75%, transparent);
+}
+/* Room for descenders (y, g) inside the rising-word mask. */
+.pp-table-hero-title .pp-hero-word { padding: 0 0.08em 0.2em; margin-bottom: -0.16em; }
+.pp-table-hero-lead {
+  margin: 1.25rem 0 1.75rem;
+  max-width: 20rem;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: color-mix(in oklab, var(--foreground) 92%, transparent);
+  text-shadow: 0 1px 12px color-mix(in oklab, var(--dark-bg) 90%, transparent);
+}
+/* Narrow phones: keep the hero tall enough that browser toolbars never crop the ingredients. */
+@media (max-width: 499px) and (orientation: portrait) {
+  .pp-table-hero { min-height: max(40rem, 100svh, calc(4.5rem + 170vw)); }
+}
+@media (max-width: 359px) {
+  .pp-table-hero-content { padding-inline: 1.25rem; }
+  .pp-table-hero-lead { max-width: 17.5rem; margin-block: 0.875rem 1.25rem; font-size: 0.9375rem; line-height: 1.55; }
+}
+@media (min-width: 640px) {
+  .pp-table-hero-lead { max-width: 31rem; font-size: 1.1rem; margin-block: 1.5rem 2rem; }
+}
+@media (min-width: 1024px) {
+  .pp-table-hero-title { font-size: clamp(4rem, min(1rem + 6vw, 13.5svh), 7.5rem); }
+  html:not([data-nav="top"]) .pp-table-hero-picture,
+  html:not([data-nav="top"]) .pp-table-hero-shade { top: 0; }
+  html:not([data-nav="top"]) .pp-table-hero-content { padding-top: 0; }
+}
+@media (min-width: 1024px) and (max-height: 700px) {
+  .pp-table-hero-lead { margin-block: 1rem 1.25rem; }
+}
+/* Laptops shorter than 640px: let the hero match the screen. */
+@media (min-width: 1024px) and (min-height: 600px) and (max-height: 639px) {
+  .pp-table-hero { min-height: 100svh; }
+}
+/* Phones held sideways: a compact stack with the headline on one line, so the button is in view. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .pp-table-hero { min-height: max(22.5rem, 100svh); }
+  .pp-table-hero-content { padding-top: 4.5rem; }
+  .pp-table-hero-title { margin-top: 0.5rem; font-size: clamp(2rem, 6vw, 3rem); }
+  .pp-table-hero-title .pp-hero-word { display: inline-block; vertical-align: bottom; }
+  .pp-table-hero-lead { max-width: 30rem; margin-block: 0.5rem 0.875rem; font-size: 0.875rem; line-height: 1.45; }
+  .pp-table-hero-content > div { flex-direction: row; gap: 1rem; }
+}
+.pp-hero-word {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.06em;
+}
+.pp-hero-word > span {
+  display: inline-block;
+  transform: translateY(110%);
+  animation: pp-word-up 1100ms var(--ease-settle) forwards;
+  animation-delay: calc(var(--i, 0) * 120ms + 150ms);
+}
+@keyframes pp-word-up {
+  to { transform: none; }
+}
+.pp-fade-up {
+  opacity: 0;
+  transform: translateY(14px);
+  animation: pp-fade-up 900ms var(--ease-settle) forwards;
+  animation-delay: calc(var(--i, 0) * 120ms + 200ms);
+}
+@keyframes pp-fade-up {
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- Product carousel: arched cards, centre one in focus ---------- */
+.pp-shelf {
+  --tone: var(--disc-warm);
+  --card-w: min(17.5rem, 76vw);
+  --card-h: 31rem;
+  --step: calc(var(--card-w) + 0.75rem);
+  --reach: 2;
+  background:
+    radial-gradient(52rem 34rem at 50% 62%, color-mix(in oklab, var(--tone) 90%, transparent), transparent 70%),
+    var(--background);
+  transition: background 900ms var(--ease-settle);
+}
+.pp-shelf[data-tone="warm"], .pp-card[data-tone="warm"] { --tone: var(--disc-warm); }
+.pp-shelf[data-tone="sand"], .pp-card[data-tone="sand"] { --tone: var(--disc-sand); }
+.pp-shelf[data-tone="spice"], .pp-card[data-tone="spice"] { --tone: var(--disc-spice); }
+.pp-shelf[data-tone="herb"], .pp-card[data-tone="herb"] { --tone: var(--disc-herb); }
+.pp-shelf[data-tone="oil"], .pp-card[data-tone="oil"] { --tone: var(--disc-oil); }
+@media (min-width: 640px) { .pp-shelf { --card-w: 19rem; --card-h: 33rem; --step: calc(var(--card-w) + 1.25rem); } }
+@media (min-width: 1280px) { .pp-shelf { --card-w: 20.5rem; --card-h: 35rem; --step: calc(var(--card-w) + 1.5rem); } }
+@media (min-width: 1720px) { .pp-shelf { --reach: 3; } }
+
+.pp-shelf-stage {
+  position: relative;
+  height: calc(var(--card-h) + 1.5rem);
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  outline: none;
+}
+.pp-shelf-stage:active { cursor: grabbing; }
+.pp-shelf-stage:focus-visible .pp-card[data-active="true"] { box-shadow: 0 0 0 3px var(--ring); }
+
+.pp-card {
+  --ad: 0;
+  position: absolute;
+  left: 50%;
+  top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  width: var(--card-w);
+  height: var(--card-h);
+  padding: 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 50% 50% 2rem 2rem / 10rem 10rem 2rem 2rem;
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: var(--shadow-soft);
+  transform:
+    translateX(calc(-50% + var(--x) * var(--step)))
+    translateY(calc(min(var(--ad), 1) * 0.9rem))
+    scale(calc(1 - min(var(--ad), 1) * 0.08));
+  /* Cards fade out past the reach, so the endless row can wrap round unseen. */
+  opacity: clamp(0, (var(--reach) + 0.6 - var(--ad)) * 1.7, 1);
+  transition:
+    transform 800ms var(--ease-settle),
+    opacity 600ms ease,
+    background-color 600ms ease,
+    color 600ms ease,
+    box-shadow 600ms ease;
+}
+.pp-card[data-far="true"] { visibility: hidden; }
+.pp-card[data-active="true"] {
+  border-color: transparent;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: var(--shadow-lift);
+}
+.pp-shelf-stage[data-dragging="true"] .pp-card { transition: none; }
+
+.pp-card-art {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 50% 50% 1.5rem 1.5rem / 9.4rem 9.4rem 1.5rem 1.5rem;
+  background: radial-gradient(circle at 50% 32%, color-mix(in oklab, var(--surface) 78%, var(--tone)), var(--tone) 78%);
+}
+/* soft contact shadow under the pack */
+.pp-card-art::after {
+  content: "";
+  position: absolute;
+  left: 24%;
+  right: 24%;
+  bottom: 5%;
+  height: 1.1rem;
+  background: var(--product-floor-shadow);
+  filter: blur(2px);
+}
+.pp-card-art img {
+  position: relative;
+  z-index: 1;
+  height: 80%;
+  width: 100%;
+  margin-top: 6%;
+  object-fit: contain;
+  filter: var(--product-drop-shadow);
+  transition: transform 800ms var(--ease-settle), filter 600ms ease;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+.pp-card[data-active="true"] .pp-card-art img {
+  transform: translateY(-0.35rem) scale(1.07);
+  filter: var(--product-drop-shadow-hover);
+}
+
+.pp-card-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1rem 0.75rem 0.65rem;
+  text-align: center;
+}
+.pp-card-kicker {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+.pp-card-name {
+  margin-top: 0.45rem;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+@media (max-width: 359px) {
+  .pp-card-kicker { font-size: 0.625rem; letter-spacing: 0.06em; }
+}
+.pp-card-copy {
+  height: 2.5rem;
+  margin-top: 0.25rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  opacity: 0.8;
+}
+.pp-card-copy:empty { height: 0.25rem; }
+.pp-card-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 3rem;
+  margin-top: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  transition: background-color 300ms ease, color 300ms ease, gap 400ms var(--ease-settle);
+}
+.pp-card-action:hover { gap: 0.85rem; }
+.pp-card[data-active="true"] .pp-card-action {
+  border-color: transparent;
+  background: var(--primary-foreground);
+  color: var(--primary);
+}
+.pp-card[data-active="true"] .pp-card-action:focus-visible { outline: 3px solid var(--primary-foreground); outline-offset: 2px; }
+
+/* ---------- Mobile side dock ---------- */
+.pp-burger span {
+  position: absolute;
+  left: 50%;
+  width: 1.05rem;
+  height: 1.5px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: translateX(-50%);
+  transition: transform 450ms var(--ease-settle), opacity 250ms ease, top 450ms var(--ease-settle);
+}
+.pp-burger span:nth-child(1) { top: calc(50% - 5px); }
+.pp-burger span:nth-child(2) { top: 50%; width: 0.7rem; margin-left: 0.175rem; }
+.pp-burger span:nth-child(3) { top: calc(50% + 5px); }
+.pp-burger[aria-expanded="true"] span:nth-child(1) { top: 50%; transform: translateX(-50%) rotate(45deg); }
+.pp-burger[aria-expanded="true"] span:nth-child(2) { opacity: 0; transform: translateX(40%); }
+.pp-burger[aria-expanded="true"] span:nth-child(3) { top: 50%; transform: translateX(-50%) rotate(-45deg); }
+
+.pp-mdock {
+  transform-origin: calc(100% - 1.25rem) -0.75rem;
+  clip-path: circle(0% at calc(100% - 1.25rem) -0.75rem);
+  opacity: 0;
+  transform: scale(0.6) translateY(-0.5rem);
+  transition: clip-path 650ms var(--ease-settle), transform 650ms var(--ease-settle), opacity 250ms ease;
+}
+.pp-mdock[data-open="true"] {
+  clip-path: circle(160% at calc(100% - 1.25rem) -0.75rem);
+  opacity: 1;
+  transform: none;
+}
+.pp-mdock-scroll { scrollbar-width: none; overscroll-behavior: contain; }
+.pp-mdock-scroll::-webkit-scrollbar { display: none; }
+.pp-mdock-item {
+  opacity: 0;
+  transform: translateY(-0.6rem) scale(0.9);
+  transition: opacity 300ms ease, transform 500ms var(--ease-settle);
+}
+.pp-mdock[data-open="true"] .pp-mdock-item {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(var(--i, 0) * 40ms + 120ms);
+}
+
+/* ---------- Shop + product stage ---------- */
+.pp-card-halo {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: radial-gradient(circle, color-mix(in oklab, var(--brand-red) 14%, transparent), transparent 70%);
+  transform: translate(-50%, -50%) scale(0.6);
+  opacity: 0;
+  transition: transform 700ms var(--ease-settle), opacity 500ms ease;
+}
+.group:hover .pp-card-halo { transform: translate(-50%, -50%) scale(1.35); opacity: 1; }
+.pp-stage-tint {
+  background:
+    radial-gradient(circle at 50% 45%, color-mix(in oklab, var(--surface) 80%, var(--disc-warm)), var(--disc-warm) 75%);
+}
+.pp-outline-title {
+  font-family: var(--font-display);
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in oklab, var(--forest-green) 22%, transparent);
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+}
+.pp-rail { scrollbar-width: none; scroll-snap-type: x mandatory; }
+.pp-rail::-webkit-scrollbar { display: none; }
+.pp-rail > * { scroll-snap-align: start; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-hero-word > span, .pp-fade-up { animation: none; transform: none; opacity: 1; }
+  .pp-shelf, .pp-card, .pp-card-art img, .pp-mdock, .pp-mdock-item { transition: none; }
+}

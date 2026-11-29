@@ -1,0 +1,224 @@
+/*
+ * Footer: deep botanical green, cream type and fine gold rules. It looks the same in light and
+ * dark mode, so it only reads the theme-independent tokens from src/styles.css.
+ */
+.pp-footer {
+  --ft-bg: color-mix(in oklab, var(--dark-green) 46%, var(--dark-bg));
+  --ft-text: var(--dark-text);
+  --ft-muted: color-mix(in oklab, var(--dark-text) 68%, var(--ft-bg));
+  --ft-rule: color-mix(in oklab, var(--gold) 26%, transparent);
+  position: relative;
+  margin-top: 6rem;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--ft-text);
+  background:
+    radial-gradient(60rem 28rem at 85% 0%, color-mix(in oklab, var(--gold) 11%, transparent), transparent 70%),
+    radial-gradient(50rem 30rem at 0% 100%, color-mix(in oklab, var(--dark-green) 60%, transparent), transparent 70%),
+    var(--ft-bg);
+}
+.pp-footer::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+.pp-footer :focus-visible { outline-color: var(--gold); }
+
+.pp-footer-eyebrow,
+.pp-footer-heading {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.pp-footer-copy { font-size: 0.9375rem; line-height: 1.7; color: var(--ft-muted); }
+.pp-footer-fine { margin-top: 0.875rem; font-size: 0.8125rem; color: var(--ft-muted); }
+
+/* ---------- Join ---------- */
+.pp-footer-join {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  padding-block: 4rem 3.5rem;
+  border-bottom: 1px solid var(--ft-rule);
+}
+.pp-footer-title {
+  margin-top: 1rem;
+  font-size: clamp(2.5rem, 1.4rem + 4.4vw, 4.75rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.pp-footer-title em { display: block; color: var(--gold); font-weight: 400; }
+
+.subscribe-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem;
+  border: 1px solid color-mix(in oklab, var(--gold) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--dark-text) 6%, transparent);
+  transition: border-color 300ms ease, background-color 300ms ease;
+}
+.subscribe-field:focus-within {
+  border-color: var(--gold);
+  background: color-mix(in oklab, var(--dark-text) 10%, transparent);
+}
+.subscribe-field input {
+  min-width: 0;
+  flex: 1;
+  height: 3rem;
+  padding: 0 0.5rem 0 1.1rem;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--dark-text);
+  font-size: 1rem;
+}
+.subscribe-field input:focus-visible { outline: 0; }
+.subscribe-field input::placeholder { color: color-mix(in oklab, var(--dark-text) 55%, transparent); }
+.subscribe-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 3rem;
+  padding: 0 1.5rem;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  background: var(--dark-text);
+  color: var(--dark-bg);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  transition: background-color 300ms ease, transform 400ms var(--ease-settle);
+}
+.subscribe-btn:hover:not(:disabled) { background: var(--gold); transform: translateY(-1px); }
+.subscribe-btn:disabled { opacity: 0.7; cursor: progress; }
+.pp-footer-done {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid color-mix(in oklab, var(--gold) 45%, transparent);
+  border-radius: 1.25rem;
+}
+.pp-footer-done svg { color: var(--gold); }
+
+/* ---------- Columns ---------- */
+.pp-footer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3rem 1.5rem;
+  padding-block: 3.5rem;
+}
+.pp-footer-brand,
+.pp-footer-contact { grid-column: 1 / -1; }
+.pp-footer-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.875rem;
+  margin-top: 1.5rem;
+  font-size: 0.9375rem;
+}
+.pp-footer-list a { transition: color 250ms ease; }
+.pp-footer-list a:hover { color: var(--gold); }
+.pp-footer-contact li { display: flex; align-items: flex-start; gap: 0.875rem; }
+.pp-footer-contact li > svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.25rem;
+  color: var(--gold);
+}
+
+.pp-footer-social {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid color-mix(in oklab, var(--gold) 45%, transparent);
+  border-radius: 999px;
+  color: var(--ft-text);
+  transition: background-color 300ms ease, color 300ms ease, border-color 300ms ease, transform 400ms var(--ease-settle);
+}
+.pp-footer-social:hover,
+.pp-footer-social:focus-visible {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--dark-bg);
+  transform: translateY(-3px);
+}
+
+/* ---------- Signature and bottom bar ---------- */
+.pp-footer-wordmark {
+  /* sized from the viewport so the whole name always fits on one line */
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 15.4vw;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  text-align: center;
+  white-space: nowrap;
+  user-select: none;
+  color: transparent;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--gold) 55%, transparent), color-mix(in oklab, var(--gold) 6%, transparent));
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+.pp-footer-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  padding-block: 1.5rem 2rem;
+  border-top: 1px solid var(--ft-rule);
+  font-size: 0.8125rem;
+  color: var(--ft-muted);
+}
+.pp-footer-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  color: var(--ft-text);
+  font-weight: 600;
+}
+.pp-footer-top span {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid color-mix(in oklab, var(--gold) 45%, transparent);
+  border-radius: 999px;
+  transition: background-color 300ms ease, color 300ms ease, transform 400ms var(--ease-settle);
+}
+.pp-footer-top svg { width: 1rem; height: 1rem; }
+.pp-footer-top:hover span { background: var(--gold); color: var(--dark-bg); transform: translateY(-3px); }
+
+@media (max-width: 379px) {
+  .subscribe-field input { padding-left: 0.85rem; font-size: 0.9375rem; }
+  .subscribe-btn { padding: 0 1rem; font-size: 0.875rem; }
+}
+@media (min-width: 768px) {
+  .pp-footer-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pp-footer-contact { grid-column: auto; }
+  .pp-footer-bottom { flex-direction: row; align-items: center; justify-content: space-between; }
+}
+@media (min-width: 1024px) {
+  .pp-footer-join { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: end; gap: 5rem; padding-block: 6rem 5rem; }
+  .pp-footer-grid { grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 3rem; padding-block: 5rem; }
+  .pp-footer-brand { grid-column: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pp-footer-social, .pp-footer-top span, .subscribe-btn { transition: none; }
+}

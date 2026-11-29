@@ -1,10 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Check, HandHeart, Recycle } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { Reveal } from "@/components/site/Reveal";
-import { Parallax } from "@/components/site/Parallax";
 import { Button } from "@/components/ui/button";
 import { BUSINESS } from "@/lib/business";
-import { PHOTO } from "@/assets/company";
+import { BrandValues } from "@/components/site/BrandValues";
+import { CompanyStory } from "@/components/site/CompanyStory";
 import { JourneyTimeline } from "@/components/site/JourneyTimeline";
 import { Testimonials } from "@/components/site/Testimonials";
 
@@ -33,62 +33,16 @@ const GLANCE = [
 function About() {
   return (
     <>
-      {/* Hero: headline and a short intro beside the company's own photography, then the facts at a glance */}
       <section className="container-page pt-32 sm:pt-40">
-        <div className="grid items-center gap-12 lg:grid-cols-12">
-          <Reveal className="lg:col-span-6">
-            <p className="type-small font-semibold text-brand">Our story · Since {BUSINESS.foundedYear}</p>
-            <h1 className="type-page mt-4">Born from a dream to offer wholesome, natural products.</h1>
-            <p className="type-lead mt-6 max-w-xl text-muted-foreground">{BUSINESS.story.origin}</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild variant="pepper" size="lg">
-                <Link to="/shop">
-                  Shop the range <ArrowRight />
-                </Link>
-              </Button>
-              <Button asChild variant="outline" size="lg">
-                <Link to="/contact">Get in touch</Link>
-              </Button>
-            </div>
-          </Reveal>
-          <Reveal variant="right" className="relative lg:col-span-6">
-            <Parallax speed={0.04}>
-              <img src={PHOTO.flatlayChili} alt="Plants & Pure pouches of cinnamon, chilli and all-purpose spice blend with whole spices and wooden spoons" width={1080} height={720} className="aspect-[4/3] w-full rounded-[2rem] object-cover shadow-lift" />
-            </Parallax>
-            <Parallax speed={-0.07} className="absolute -bottom-8 -left-3 w-[40%] sm:-left-6">
-              <img src={PHOTO.pouchesScoop} alt="Plants & Pure spice pouches with a wooden scoop and whole cloves" width={1080} height={720} loading="lazy" decoding="async" className="aspect-[4/3] w-full rounded-[1.25rem] object-cover ring-[6px] ring-background shadow-lift" />
-            </Parallax>
-          </Reveal>
-        </div>
-      </section>
-
-      <section className="container-page pt-20 sm:pt-28">
-        <dl className="grid gap-px overflow-hidden rounded-[1.5rem] border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
-          {GLANCE.map((g, i) => (
-            <Reveal key={g.label} delay={i * 80} className="bg-surface p-6">
-              <dt className="type-small text-muted-foreground">{g.label}</dt>
-              <dd className="type-product mt-1.5">{g.value}</dd>
-            </Reveal>
-          ))}
+        <p className="type-label text-brand">Plants &amp; Pure · Since {BUSINESS.foundedYear}</p>
+        <h1 className="type-page mt-4 text-heading">Our story.</h1>
+        <p className="type-lead mt-5 max-w-2xl text-muted-foreground">Natural spices at our heart. Herbs and oils in our range. Healthy living on the go.</p>
+        <dl className="mt-10 grid gap-x-8 gap-y-6 border-y border-border py-7 sm:grid-cols-2 lg:grid-cols-4">
+          {GLANCE.map((item) => <div key={item.label}><dt className="type-label text-muted-foreground">{item.label}</dt><dd className="type-small mt-2 font-semibold">{item.value}</dd></div>)}
         </dl>
       </section>
 
-      {/* Our story */}
-      <section className="container-page section-space">
-        <div className="grid gap-12 lg:grid-cols-12">
-          <Reveal className="lg:col-span-5">
-            <p className="type-small font-semibold text-brand">Our story</p>
-            <h2 className="type-section mt-2">From a home kitchen to your table.</h2>
-          </Reveal>
-          <div className="space-y-6 lg:col-span-7">
-            {BUSINESS.story.paragraphs.map((para, i) => (
-              <Reveal key={i} delay={i * 90}>
-                <p className="type-lead text-foreground/85">{para}</p>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
+      <section className="container-page section-space"><CompanyStory full /></section>
 
       {/* Our journey */}
       <section className="container-page pb-4">
@@ -102,38 +56,27 @@ function About() {
         </Reveal>
       </section>
 
-      {/* Mission & vision */}
-      <section>
-        <div className="grid lg:grid-cols-2">
-          <Reveal variant="left" className="bg-brand-gradient p-8 text-pepper-foreground sm:p-14 lg:px-[max(3rem,calc((100vw-88rem)/2+1.5rem))] lg:pr-14">
-            <p className="type-small font-semibold text-lime">Our mission</p>
-            <p className="type-lead mt-5 text-pepper-foreground/95">{BUSINESS.story.mission[0]}</p>
-            <p className="type-lead mt-5 text-pepper-foreground/95">{BUSINESS.story.mission[1]}</p>
-          </Reveal>
-          <Reveal variant="right" className="stage grain relative overflow-hidden p-8 text-night-foreground sm:p-14 lg:pl-14 lg:pr-[max(3rem,calc((100vw-88rem)/2+1.5rem))]">
-            <p className="type-small font-semibold text-lime">Our vision</p>
-            <p className="type-lead mt-5 text-night-foreground/90">{BUSINESS.story.vision[0]}</p>
-            <p className="type-lead mt-5 text-night-foreground/90">{BUSINESS.story.vision[1]}</p>
-          </Reveal>
+      {/* Purpose — source wording, presented as two editorial columns. */}
+      <section className="mt-20 border-y border-border bg-surface-subtle">
+        <div className="container-page grid gap-12 py-14 sm:py-20 lg:grid-cols-2 lg:gap-20">
+          <div>
+            <p className="type-label text-brand">Our mission</p>
+            <h2 className="type-sub mt-4 text-heading">Supporting women in business.</h2>
+            {BUSINESS.story.mission.map((paragraph) => <p key={paragraph} className="type-body mt-5 text-muted-foreground">{paragraph}</p>)}
+          </div>
+          <div className="border-t border-border pt-10 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-16">
+            <p className="type-label text-brand">Our vision</p>
+            <h2 className="type-sub mt-4 text-heading">Healthy living. A growing community.</h2>
+            {BUSINESS.story.vision.map((paragraph) => <p key={paragraph} className="type-body mt-5 text-muted-foreground">{paragraph}</p>)}
+          </div>
         </div>
       </section>
 
-      {/* Values */}
       <section className="container-page section-space">
-        <Reveal>
-          <p className="type-small font-semibold text-brand">Core values</p>
-          <h2 className="type-section mt-2 max-w-2xl">Five values, summed up as EATHI.</h2>
-          <p className="type-body mt-4 max-w-2xl text-muted-foreground">They apply to how we grow, process and sell our products, how we treat our customers and each other, and how we deal with regulators and partners.</p>
-        </Reveal>
-        <ul className="mt-10 grid gap-px overflow-hidden rounded-[1.75rem] border border-border bg-border sm:grid-cols-2 lg:grid-cols-5">
-          {BUSINESS.values.map((v, i) => (
-            <Reveal as="li" key={v.name} delay={i * 90} className="bg-surface p-6 transition-colors duration-500 hover:bg-sage lg:p-7">
-              <span className="font-display text-6xl leading-none text-brand-gradient">{v.letter}</span>
-              <h3 className="type-sub mt-6">{v.name}</h3>
-              <p className="type-small mt-3 text-muted-foreground">{v.body}</p>
-            </Reveal>
-          ))}
-        </ul>
+        <p className="type-label text-brand">What guides us</p>
+        <h2 className="type-section mt-4 text-heading">Five values, one standard: EATHI.</h2>
+        <p className="type-body mt-5 max-w-2xl text-muted-foreground">They apply to how we grow, process and sell our products, how we treat our customers and each other, and how we deal with regulators and partners.</p>
+        <BrandValues />
       </section>
 
       {/* Quality commitment */}
@@ -159,31 +102,21 @@ function About() {
         </div>
       </section>
 
-      {/* Community & sustainability */}
       <section className="container-page section-space">
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Reveal className="rounded-[1.75rem] border border-border bg-surface p-8 sm:p-10">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-gradient text-pepper-foreground">
-              <HandHeart className="h-5 w-5" />
-            </span>
-            <h2 className="type-sub mt-6">Empowering women entrepreneurs</h2>
-            <p className="type-body mt-3 text-muted-foreground">{BUSINESS.community.women}</p>
-          </Reveal>
-          <Reveal delay={120} className="rounded-[1.75rem] border border-border bg-surface p-8 sm:p-10">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-lime-gradient text-lime-foreground">
-              <Recycle className="h-5 w-5" />
-            </span>
-            <h2 className="type-sub mt-6">Sustainable practices</h2>
-            <p className="type-body mt-3 text-muted-foreground">Caring for the planet is part of who we are. We aim to reflect this in:</p>
-            <ul className="mt-4 space-y-2">
-              {BUSINESS.community.sustainability.map((x) => (
-                <li key={x} className="type-small flex items-center gap-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-lime-gradient" aria-hidden />
-                  {x}
-                </li>
-              ))}
+        <div className="grid gap-12 border-t border-border pt-10 lg:grid-cols-2 lg:gap-20">
+          <div>
+            <p className="type-label text-brand">Our community</p>
+            <h2 className="type-sub mt-4">Empowering women entrepreneurs</h2>
+            <p className="type-body mt-5 text-muted-foreground">{BUSINESS.community.women}</p>
+          </div>
+          <div>
+            <p className="type-label text-brand">People &amp; planet</p>
+            <h2 className="type-sub mt-4">Sustainable practices</h2>
+            <p className="type-body mt-5 text-muted-foreground">Caring for the planet is part of who we are. We aim to reflect this in:</p>
+            <ul className="mt-4 divide-y divide-border border-y border-border">
+              {BUSINESS.community.sustainability.map((item) => <li key={item} className="type-small py-3">{item}</li>)}
             </ul>
-          </Reveal>
+          </div>
         </div>
       </section>
 

@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronLeft, Menu, Search, ShoppingBag, User, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, Search, ShoppingCart, User } from "lucide-react";
+import { setNavMode } from "@/lib/nav-mode";
 import { categoriesQuery } from "@/lib/catalogue";
 import { cartCount, useCart } from "@/lib/cart-store";
 import { usePageTitle } from "@/lib/page-title";
@@ -9,9 +10,9 @@ import { useAuth } from "@/lib/auth";
 import { isStaffRole, myProfileQuery } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
-import { ScrollProgress } from "./ScrollProgress";
 import { ThemeToggle } from "./ThemeToggle";
 import { SearchDialog } from "@/components/shop/SearchDialog";
+import { MobileDock } from "./nav/MobileDock";
 
 function IconButton({ label, onClick, children, badge }: { label: string; onClick?: () => void; children: React.ReactNode; badge?: number }) {
   return (
@@ -41,6 +42,7 @@ export function Header() {
   const { data: categories } = useQuery(categoriesQuery());
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [count, setCount] = useState(0);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   useEffect(() => setCount(cartCount(lines)), [lines]);
 
   useEffect(() => {
@@ -53,6 +55,10 @@ export function Header() {
     setMenuOpen(false);
     setShopOpen(false);
   }, [pathname]);
+  const closeMenu = useCallback((refocus = false) => {
+    setMenuOpen(false);
+    if (refocus) requestAnimationFrame(() => menuButtonRef.current?.focus());
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -68,7 +74,7 @@ export function Header() {
 
   return (
     <>
-      <header className={cn("fixed inset-x-0 top-0 z-50 w-full max-w-full overflow-x-clip transition-shadow duration-300", scrolled && "shadow-soft")}>
+      <header className={cn("fixed inset-x-0 top-0 z-50 w-full max-w-full overflow-x-clip transition-[box-shadow,transform,opacity,visibility] duration-500 ease-[var(--ease-settle)] motion-reduce:transition-none lg:navdock:invisible lg:navdock:-translate-y-full lg:navdock:opacity-0", scrolled && "shadow-soft")}>
         <div className={cn("relative border-b border-border backdrop-blur-xl transition-colors duration-500", scrolled ? "bg-background/85" : "bg-background")}>
           <nav
             aria-label="Main"
@@ -79,7 +85,7 @@ export function Header() {
             <div
               aria-hidden={!pageTitle}
               className={cn(
-                "absolute inset-y-0 left-[var(--g)] right-[calc(var(--g)_+_8.75rem)] flex items-center gap-2 transition-all duration-300 ease-[var(--ease-settle)] sm:right-[calc(var(--g)_+_13.75rem)] lg:right-[calc(var(--g)_+_11.5rem)]",
+                "absolute inset-y-0 left-[var(--g)] right-[calc(var(--g)_+_13rem)] flex items-center gap-2 transition-all duration-300 ease-[var(--ease-settle)] sm:right-[calc(var(--g)_+_13.75rem)] lg:right-[calc(var(--g)_+_27rem)]",
                 pageTitle ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0",
               )}
             >
@@ -96,7 +102,7 @@ export function Header() {
               <Logo priority className="h-11 sm:h-[3.1rem] transition-transform duration-500 ease-[var(--ease-settle)] hover:scale-105" />
             </Link>
 
-            <ul className={cn("hidden items-center gap-8 transition-all duration-300 ease-[var(--ease-settle)] lg:flex", pageTitle && "pointer-events-none -translate-y-3 opacity-0")}>
+            <ul className={cn("hidden items-center gap-5 transition-all xl:gap-8 duration-300 ease-[var(--ease-settle)] lg:flex", pageTitle && "pointer-events-none -translate-y-3 opacity-0")}>
               <li>
                 <Link to="/" activeOptions={{ exact: true }} className={navLink}>
                   Home
@@ -132,12 +138,12 @@ export function Header() {
               </li>
               <li>
                 <Link to="/about" className={navLink}>
-                  Our story
+                  Our Story
                 </Link>
               </li>
               <li>
                 <Link to="/track" className={navLink}>
-                  Track order
+                  Track Order
                 </Link>
               </li>
               <li>
@@ -148,82 +154,73 @@ export function Header() {
             </ul>
 
             <div className="flex shrink-0 items-center gap-0.5">
-              <IconButton label="Search products" onClick={() => setSearchOpen(true)}>
-                <Search className="h-[18px] w-[18px]" />
-              </IconButton>
-              <div className="hidden sm:block">
-                <ThemeToggle />
+              <div className="hidden lg:block">
+                <IconButton label="Search products" onClick={() => setSearchOpen(true)}>
+                  <Search className="h-[18px] w-[18px]" />
+                </IconButton>
               </div>
+              <Link
+                to="/checkout"
+                aria-label={`Checkout, ${count} items`}
+                className="type-button relative mr-1 inline-flex h-10 items-center gap-2 rounded-full bg-primary px-3.5 sm:px-4 lg:ml-1 text-primary-foreground transition-colors duration-[var(--duration-fast)] hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background lg:inline-flex"
+              >
+                <ShoppingCart className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span className="max-[359px]:sr-only">Checkout</span>
+                {count > 0 && (
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-foreground px-1.5 text-[11px] font-semibold tabular-nums text-primary">
+                    {count}
+                  </span>
+                )}
+              </Link>
               <Link
                 to={user ? (staff ? "/admin" : "/account") : "/auth/sign-in"}
                 aria-label={user ? (staff ? "Admin" : "My account") : "Sign in"}
-                className="hidden h-10 w-10 items-center justify-center rounded-full text-foreground transition-colors hover:bg-container sm:inline-flex"
+                title={user ? (staff ? "Admin" : "My account") : "Sign in"}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-foreground transition-colors hover:bg-container"
               >
                 <User className="h-[18px] w-[18px]" />
               </Link>
-              <IconButton label={`Open cart, ${count} items`} onClick={openCart} badge={count}>
-                <ShoppingBag className="h-[18px] w-[18px]" />
-              </IconButton>
+              <div className="hidden lg:block">
+                <ThemeToggle />
+              </div>
+              <button
+                id="pp-use-floating-dock"
+                type="button"
+                onClick={() => {
+                  setNavMode("dock");
+                  requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('[aria-controls="pp-dock-items"]')?.focus({ preventScroll: true }));
+                }}
+                aria-label="Use dock"
+                title="Use dock"
+                className="group relative ml-1 hidden h-10 w-10 items-center justify-center rounded-full text-foreground ring-1 ring-border transition-colors duration-[var(--duration-fast)] hover:bg-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex"
+              >
+                <ChevronDown className="h-4 w-4 text-brand" strokeWidth={1.75} aria-hidden="true" />
+                <span
+                  aria-hidden="true"
+                  className="type-small pointer-events-none absolute left-1/2 top-full mt-2 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-full bg-foreground px-3 py-1.5 font-medium text-background opacity-0 shadow-soft transition-[opacity,transform] duration-200 ease-[var(--ease-settle)] group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 motion-reduce:transition-none motion-reduce:delay-0"
+                >
+                  Use dock
+                </span>
+              </button>
               <button
                 type="button"
+                ref={menuButtonRef}
                 onClick={() => setMenuOpen((v) => !v)}
                 aria-label={menuOpen ? "Close menu" : "Open menu"}
                 aria-expanded={menuOpen}
-                className="ml-1 inline-flex h-10 w-10 items-center justify-center rounded-full bg-container text-foreground lg:hidden"
+                aria-controls="pp-mobile-dock"
+                className={cn("pp-burger relative ml-0.5 inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-300 lg:hidden", menuOpen ? "bg-primary text-primary-foreground" : "bg-container text-foreground")}
               >
-                {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+                <span aria-hidden="true" />
+                <span aria-hidden="true" />
+                <span aria-hidden="true" />
               </button>
             </div>
           </nav>
-          <ScrollProgress />
         </div>
       </header>
 
-      {/* Mobile menu */}
-      <div
-        className={cn(
-          "fixed inset-0 z-40 bg-night text-night-foreground transition-[clip-path] duration-700 ease-[var(--ease-swift)] lg:hidden",
-          menuOpen ? "[clip-path:inset(0_0_0_0)]" : "pointer-events-none [clip-path:inset(0_0_100%_0)]",
-        )}
-        aria-hidden={!menuOpen}
-      >
-        <div className="container-page flex h-full flex-col pb-10 pt-32">
-          <ul className="flex flex-col">
-            {[
-              { to: "/", label: "Home" },
-              { to: "/shop", label: "Shop all" },
-              { to: "/about", label: "Our story" },
-              { to: "/track", label: "Track order" },
-              { to: "/contact", label: "Contact" },
-              { to: user ? (staff ? "/admin" : "/account") : "/auth/sign-in", label: user ? (staff ? "Admin" : "My account") : "Sign in" },
-            ].map((l, i) => (
-              <li key={l.to} className="border-b border-night-border">
-                <Link
-                  to={l.to}
-                  tabIndex={menuOpen ? 0 : -1}
-                  className="block py-5 font-display text-4xl tracking-tight transition-transform duration-700"
-                  style={{ transitionDelay: `${menuOpen ? 120 + i * 60 : 0}ms`, transform: menuOpen ? "none" : "translateY(20px)" }}
-                >
-                  {l.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          {categories && categories.length > 0 && (
-            <div className="mt-8 flex flex-wrap gap-2">
-              {categories.map((c) => (
-                <Link key={c.id} to="/shop" search={{ category: c.slug }} tabIndex={menuOpen ? 0 : -1} className="type-small rounded-full bg-night-2 px-4 py-2 text-night-foreground ring-1 ring-night-border">
-                  {c.name}
-                </Link>
-              ))}
-            </div>
-          )}
-          <div className="mt-auto flex items-center justify-between">
-            <span className="type-label text-night-muted">Theme</span>
-            <ThemeToggle />
-          </div>
-        </div>
-      </div>
+      <MobileDock open={menuOpen} onClose={closeMenu} triggerRef={menuButtonRef} count={count} onSearch={() => setSearchOpen(true)} onCart={openCart} />
 
       <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
     </>

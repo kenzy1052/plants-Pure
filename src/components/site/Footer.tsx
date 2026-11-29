@@ -1,11 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Facebook, Instagram } from "lucide-react";
+import { ArrowUp, Clock, Facebook, Instagram, Mail, MapPin, Phone } from "lucide-react";
 import { BUSINESS, CONTACT } from "@/lib/business";
 import { testimonialsQuery, testimonialsVisible } from "@/lib/testimonials";
 import { Logo } from "./Logo";
 import { SubscribeForm } from "./SubscribeForm";
 import "./growth.css";
+import "./footer.css";
 
 function LinkedinIcon({ className }: { className?: string }) {
   return (
@@ -35,78 +36,96 @@ export function Footer() {
   const showReviews = testimonialsVisible(reviews.data);
 
   return (
-    <footer className="relative mt-24 border-t border-night-border bg-night text-night-foreground before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-pepper before:to-transparent">
-      <div className="container-page grid gap-12 pt-16 pb-14 sm:grid-cols-2 lg:grid-cols-12">
-        <div className="lg:col-span-4">
-          <Logo className="h-24" />
-          <p className="type-small mt-4 max-w-xs text-night-muted">{BUSINESS.descriptor}</p>
-          <ul className="type-small mt-6 space-y-2.5 text-night-foreground/90">
-            <li>{CONTACT.location} · {CONTACT.hours}</li>
-            <li><a href={`mailto:${CONTACT.email}`} className="link-line">{CONTACT.email}</a></li>
-            {CONTACT.phones.map((p) => (
-              <li key={p.tel}><a href={`tel:${p.tel}`} className="link-line">{p.label}</a></li>
-            ))}
-          </ul>
+    <footer className="pp-footer">
+      <div className="container-page">
+        {/* Join the circle */}
+        <div id="subscribe" className="pp-footer-join scroll-mt-28">
+          <div>
+            <p className="pp-footer-eyebrow">Join the Plants &amp; Pure circle</p>
+            <h2 className="pp-footer-title">
+              Be the first <em>to know.</em>
+            </h2>
+          </div>
+          <div>
+            <p className="pp-footer-copy">
+              Fresh batches, new ranges (cereals are coming!), kitchen tips and members-only offers, sent to your inbox only when it's worth your time.
+            </p>
+            <div className="mt-6">
+              <SubscribeForm />
+            </div>
+            <p className="pp-footer-fine">No spam, ever. Unsubscribe with one click.</p>
+          </div>
         </div>
 
-        <nav aria-label="Shop" className="lg:col-span-2">
-          <p className="type-label text-lime">Shop</p>
-          <ul className="type-small mt-4 space-y-2.5">
-            <li><Link to="/shop" className="link-line">All products</Link></li>
-            <li><Link to="/shop" search={{ category: "culinary-spices" }} className="link-line">Spices</Link></li>
-            <li><Link to="/shop" search={{ category: "herbal-infusions" }} className="link-line">Herbs</Link></li>
-            <li><Link to="/shop" search={{ category: "pure-botanical-oils" }} className="link-line">Natural oils</Link></li>
-          </ul>
-        </nav>
+        <div className="pp-footer-grid">
+          <div className="pp-footer-brand">
+            <Logo className="h-24" />
+            <p className="pp-footer-copy mt-5 max-w-sm">{BUSINESS.descriptor}</p>
+            <p className="pp-footer-copy mt-5 max-w-sm">
+              Be a part of our growing family, and help our business by liking, sharing and subscribing to all our social media handles.
+            </p>
+            <ul className="mt-6 flex flex-wrap items-center gap-3">
+              {SOCIALS.map((s) => (
+                <li key={s.label}>
+                  <a href={s.href} target="_blank" rel="noreferrer noopener" className="pp-footer-social" aria-label={`${s.label}: ${s.handle}`} title={s.label}>
+                    {s.icon}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-        <nav aria-label="Help" className="lg:col-span-2">
-          <p className="type-label text-lime">Help</p>
-          <ul className="type-small mt-4 space-y-2.5">
-            <li><Link to="/track" className="link-line">Track an order</Link></li>
-            <li><Link to="/account" className="link-line">My account</Link></li>
-            <li><Link to="/contact" className="link-line">Contact us</Link></li>
-            <li><Link to="/about" className="link-line">Our story</Link></li>
-            {showReviews && <li><Link to="/testimonials" className="link-line">Customer reviews</Link></li>}
-            <li><Link to="/" hash="stockists" className="link-line">Find us in store</Link></li>
-          </ul>
-        </nav>
+          <nav aria-label="Shop">
+            <p className="pp-footer-heading">Shop</p>
+            <ul className="pp-footer-list">
+              <li><Link to="/shop" className="link-line">All products</Link></li>
+              <li><Link to="/shop" search={{ category: "culinary-spices" }} className="link-line">Spices</Link></li>
+              <li><Link to="/shop" search={{ category: "herbal-infusions" }} className="link-line">Herbs</Link></li>
+              <li><Link to="/shop" search={{ category: "pure-botanical-oils" }} className="link-line">Natural oils</Link></li>
+            </ul>
+          </nav>
 
-        <div className="lg:col-span-4">
-          <p className="type-label text-lime">Follow the story</p>
-          <p className="type-small mt-3 max-w-xs text-night-muted">
-            Be a part of our growing family, and help our business by liking, sharing and subscribing to all our social media handles.
-          </p>
-          <ul className="mt-5 flex flex-nowrap items-center gap-3">
-            {SOCIALS.map((s) => (
-              <li key={s.label}>
-                <a href={s.href} target="_blank" rel="noreferrer noopener" className="social-circle" aria-label={`${s.label}: ${s.handle}`} title={s.label}>
-                  {s.icon}
-                </a>
+          <nav aria-label="Help">
+            <p className="pp-footer-heading">Help</p>
+            <ul className="pp-footer-list">
+              <li><Link to="/track" className="link-line">Track an order</Link></li>
+              <li><Link to="/account" className="link-line">My account</Link></li>
+              <li><Link to="/contact" className="link-line">Contact us</Link></li>
+              <li><Link to="/about" className="link-line">Our story</Link></li>
+              {showReviews && <li><Link to="/testimonials" className="link-line">Customer reviews</Link></li>}
+              <li><Link to="/" hash="stockists" activeOptions={{ includeHash: true }} className="link-line">Find us in store</Link></li>
+            </ul>
+          </nav>
+
+          <div className="pp-footer-contact">
+            <p className="pp-footer-heading">Get in touch</p>
+            <ul className="pp-footer-list">
+              <li><MapPin aria-hidden="true" /><span>{CONTACT.location}</span></li>
+              <li><Clock aria-hidden="true" /><span>{CONTACT.hours}</span></li>
+              <li><Mail aria-hidden="true" /><a href={`mailto:${CONTACT.email}`} className="link-line break-all">{CONTACT.email}</a></li>
+              <li>
+                <Phone aria-hidden="true" />
+                <span className="flex flex-col items-start gap-1.5">
+                  {CONTACT.phones.map((p) => (
+                    <a key={p.tel} href={`tel:${p.tel}`} className="link-line tabular-nums">{p.label}</a>
+                  ))}
+                </span>
               </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-
-      {/* Join the circle */}
-      <div id="subscribe" className="container-page scroll-mt-28 pb-14">
-        <div className="subscribe-card grid items-center gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-6">
-            <p className="type-label text-lime">Join the Plants &amp; Pure circle</p>
-            <h2 className="type-section mt-3 text-white">Be the first to know.</h2>
-            <p className="type-body mt-3 max-w-md text-white/85">Fresh batches, new ranges (cereals are coming!), kitchen tips and members-only offers, sent to your inbox only when it's worth your time.</p>
-          </div>
-          <div className="lg:col-span-6">
-            <SubscribeForm />
-            <p className="type-small mt-3 text-white/75">No spam, ever. Unsubscribe with one click.</p>
+            </ul>
           </div>
         </div>
       </div>
 
-      <div className="border-t border-night-border">
-        <div className="container-page flex flex-col gap-2 py-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="type-small text-night-muted">© {BUSINESS.foundedYear}–{new Date().getFullYear()} {BUSINESS.legalName}. All rights reserved.</p>
-          <p className="type-small text-night-muted">Prices in Ghana cedis (GH₵)</p>
+      <p aria-hidden="true" className="pp-footer-wordmark">Plants &amp; Pure</p>
+
+      <div className="container-page">
+        <div className="pp-footer-bottom">
+          <p>© {BUSINESS.foundedYear}–{new Date().getFullYear()} {BUSINESS.legalName}. All rights reserved.</p>
+          <p>Prices in Ghana cedis (GH₵)</p>
+          <button type="button" className="pp-footer-top" onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })}>
+            Back to top
+            <span aria-hidden="true"><ArrowUp /></span>
+          </button>
         </div>
       </div>
     </footer>

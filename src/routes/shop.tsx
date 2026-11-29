@@ -5,6 +5,7 @@ import { z } from "zod";
 import { Loader2, Search, X } from "lucide-react";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { Reveal } from "@/components/site/Reveal";
+import "@/components/site/signature.css";
 import { Button } from "@/components/ui/button";
 import { categoriesQuery, PAGE_SIZE, productsQuery, sanitizeSearch, SORTS, type Sort } from "@/lib/catalogue";
 import { cn } from "@/lib/utils";
@@ -52,85 +53,105 @@ function Shop() {
   const products = useQuery({ ...productsQuery({ q: search.q, category: search.category, sort, page }), placeholderData: (prev) => prev });
   const activeCategory = categories.data?.find((c) => c.slug === search.category);
 
-  return (
-    <div>
-      <section className="container-page pt-[9rem] sm:pt-[9.5rem]">
-        <Reveal>
-          <p className="type-small font-semibold text-brand">Shop</p>
-          <h1 className="type-page mt-3 font-light">{activeCategory ? activeCategory.name : "The full range"}</h1>
-          <p className="type-lead mt-4 max-w-xl text-muted-foreground">
-            {search.q ? `Results for “${search.q}”` : "Quality spices, herbs and oils. Pay securely in GH₵ and choose delivery or collection in Accra."}
-          </p>
-        </Reveal>
-      </section>
+  const total = products.data?.total;
 
-      <section className="container-page">
-        <div className="sticky top-[5.5rem] z-30 mt-8 rounded-[1.75rem] border border-border bg-background/85 p-2 backdrop-blur-xl sm:top-24">
-          <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-            <div className="flex flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none]">
-              <Link
-                to="/shop"
-                search={(s) => ({ ...s, category: undefined, page: undefined })}
-                className={cn("type-small shrink-0 rounded-full px-4 py-2.5 transition-colors", !search.category ? "bg-foreground text-background" : "hover:bg-container")}
-              >
-                All
-              </Link>
-              {categories.data?.map((c) => (
+  return (
+    <div className="pb-10">
+      {/* Masthead */}
+      <section className="relative overflow-hidden pt-[7.5rem] sm:pt-36">
+        <div aria-hidden="true" className="pp-outline-title pointer-events-none absolute -right-6 top-20 select-none whitespace-nowrap text-[clamp(7rem,4rem+16vw,18rem)] font-semibold sm:top-16">
+          Pantry
+        </div>
+        <div className="container-page relative">
+          <Reveal>
+            <p className="type-label flex items-center gap-3 text-pepper">
+              <span aria-hidden="true" className="h-px w-8 bg-pepper" /> Shop
+            </p>
+            <h1 className="mt-4 font-display text-[clamp(2.75rem,1.6rem+5vw,5.5rem)] font-medium leading-[0.95] tracking-[-0.03em] text-heading">
+              {activeCategory ? activeCategory.name : <>The full <em className="text-pepper">range</em></>}
+              {typeof total === "number" && <sup className="ml-2 align-super font-sans text-[0.28em] font-semibold tracking-normal text-muted-foreground">({total})</sup>}
+            </h1>
+            <p className="type-lead mt-5 max-w-xl text-muted-foreground">
+              {search.q ? `Results for “${search.q}”` : "Quality spices, herbs and oils. Pay securely in GH₵ and choose delivery or collection in Accra."}
+            </p>
+          </Reveal>
+
+          {/* Category tabs */}
+          <nav aria-label="Categories" className="pp-rail -mx-[var(--spacing-gutter)] mt-10 flex gap-7 overflow-x-auto border-b border-border px-[var(--spacing-gutter)] sm:gap-10">
+            <Link
+              to="/shop"
+              search={(s) => ({ ...s, category: undefined, page: undefined })}
+              aria-current={!search.category ? "page" : undefined}
+              className={cn("relative shrink-0 pb-4 font-display text-xl transition-colors sm:text-2xl", !search.category ? "text-heading" : "text-muted-foreground hover:text-foreground")}
+            >
+              All
+              <span aria-hidden="true" className={cn("absolute inset-x-0 -bottom-px h-0.5 origin-left bg-pepper transition-transform duration-500 ease-[var(--ease-settle)]", !search.category ? "scale-x-100" : "scale-x-0")} />
+            </Link>
+            {categories.data?.map((c) => {
+              const on = search.category === c.slug;
+              return (
                 <Link
                   key={c.id}
                   to="/shop"
                   search={(s) => ({ ...s, category: c.slug, page: undefined })}
-                  className={cn("type-small shrink-0 rounded-full px-4 py-2.5 transition-colors", search.category === c.slug ? "bg-foreground text-background" : "hover:bg-container")}
+                  aria-current={on ? "page" : undefined}
+                  className={cn("relative shrink-0 pb-4 font-display text-xl transition-colors sm:text-2xl", on ? "text-heading" : "text-muted-foreground hover:text-foreground")}
                 >
-                  {c.name} <span className="type-label ml-1 opacity-60">{c.productCount}</span>
+                  {c.name}
+                  <sup className="ml-1 font-sans text-[0.55em] font-semibold">{c.productCount}</sup>
+                  <span aria-hidden="true" className={cn("absolute inset-x-0 -bottom-px h-0.5 origin-left bg-pepper transition-transform duration-500 ease-[var(--ease-settle)]", on ? "scale-x-100" : "scale-x-0")} />
                 </Link>
-              ))}
-            </div>
-            <div className="flex gap-2">
-              <label className="relative flex flex-1 items-center lg:w-64 lg:flex-none">
-                <Search className="pointer-events-none absolute left-4 h-4 w-4 text-muted-foreground" />
-                <input
-                  value={term}
-                  onChange={(e) => setTerm(e.target.value)}
-                  placeholder="Search products"
-                  aria-label="Search products"
-                  className="type-small h-11 w-full rounded-full bg-container pl-10 pr-9 outline-none focus:ring-2 focus:ring-ring"
-                />
-                {term && (
-                  <button type="button" onClick={() => setTerm("")} aria-label="Clear search" className="absolute right-3 rounded-full p-1 text-muted-foreground hover:text-foreground">
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </label>
-              <select
-                value={sort}
-                onChange={(e) => navigate({ search: (s) => ({ ...s, sort: e.target.value === "featured" ? undefined : (e.target.value as Sort), page: undefined }) })}
-                aria-label="Sort products"
-                className="type-small h-11 rounded-full bg-container px-4 outline-none focus:ring-2 focus:ring-ring"
-              >
-                {SORTS.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
+              );
+            })}
+          </nav>
         </div>
       </section>
 
-      <section className="container-page pb-24 pt-12">
-        <div className="mb-6 flex items-center gap-2 text-muted-foreground">
-          {products.isFetching && <Loader2 className="h-4 w-4 animate-spin" />}
-          {products.data && <p className="type-label">{products.data.total} product{products.data.total === 1 ? "" : "s"}</p>}
+      {/* Toolbar */}
+      <section className="container-page sticky top-[5rem] z-30 mt-5 sm:top-[5.25rem] lg:navdock:top-4 lg:navdock:pr-24">
+        <div className="flex items-center gap-2 rounded-full border border-border bg-background/80 p-1.5 shadow-soft backdrop-blur-xl">
+          <label className="relative flex min-w-0 flex-1 items-center">
+            <Search className="pointer-events-none absolute left-4 h-4 w-4 text-muted-foreground" />
+            <input
+              value={term}
+              onChange={(e) => setTerm(e.target.value)}
+              placeholder="Search spices, herbs, oils…"
+              aria-label="Search products"
+              className="type-small h-11 w-full rounded-full bg-container pl-10 pr-9 outline-none focus:ring-2 focus:ring-ring"
+            />
+            {term && (
+              <button type="button" onClick={() => setTerm("")} aria-label="Clear search" className="absolute right-3 rounded-full p-1 text-muted-foreground hover:text-foreground">
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </label>
+          <span className="hidden items-center gap-2 px-2 text-muted-foreground sm:flex">
+            {products.isFetching && <Loader2 className="h-4 w-4 animate-spin" />}
+            {products.data && <span className="type-label whitespace-nowrap">{products.data.total} product{products.data.total === 1 ? "" : "s"}</span>}
+          </span>
+          <select
+            value={sort}
+            onChange={(e) => navigate({ search: (s) => ({ ...s, sort: e.target.value === "featured" ? undefined : (e.target.value as Sort), page: undefined }) })}
+            aria-label="Sort products"
+            className="type-small h-11 max-w-[9.5rem] shrink-0 rounded-full bg-container px-4 outline-none focus:ring-2 focus:ring-ring sm:max-w-none"
+          >
+            {SORTS.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </select>
         </div>
+      </section>
 
+      <section className="container-page pb-24 pt-10">
         {products.isPending ? (
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 md:grid-cols-3 xl:grid-cols-4">
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i}>
-                <div className="aspect-square animate-pulse rounded-[1.25rem] bg-container" />
-                <div className="mt-3 h-4 w-2/3 animate-pulse rounded-full bg-container" />
+                <div className="aspect-[4/5] animate-pulse rounded-[1.75rem] bg-container" />
+                <div className="mt-4 h-3 w-1/3 animate-pulse rounded-full bg-container" />
+                <div className="mt-2 h-5 w-2/3 animate-pulse rounded-full bg-container" />
               </div>
             ))}
           </div>
@@ -142,7 +163,7 @@ function Shop() {
             </Button>
           </div>
         ) : products.data.items.length === 0 ? (
-          <div className="rounded-[2rem] bg-sage p-12 text-center sm:p-16">
+          <div className="rounded-[2.5rem] bg-sage p-12 text-center sm:p-16">
             <h2 className="type-sub text-forest">{search.q ? "No products match your search" : activeCategory ? `No ${activeCategory.name.toLowerCase()} in store yet` : "New products are on their way"}</h2>
             <p className="type-body mx-auto mt-3 max-w-md text-forest/75">
               {search.q ? "Try a different word, or browse all products." : "Our shelves are being stocked. Check back soon, or get in touch to order directly."}
@@ -158,9 +179,9 @@ function Shop() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 sm:gap-y-14 md:grid-cols-3 xl:grid-cols-4">
               {products.data.items.map((p, i) => (
-                <Reveal key={p.id} delay={(i % 4) * 80}>
+                <Reveal key={p.id} delay={(i % 4) * 90}>
                   <ProductCard product={p} priority={i < 4} />
                 </Reveal>
               ))}

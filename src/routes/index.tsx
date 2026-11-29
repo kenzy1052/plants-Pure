@@ -1,16 +1,27 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, MapPin } from "lucide-react";
-import { ImmersiveHero } from "@/components/site/ImmersiveHero";
+import { Hero } from "@/components/site/Hero";
 import { Reveal } from "@/components/site/Reveal";
 import { Parallax } from "@/components/site/Parallax";
-import { RangeShowcase } from "@/components/site/RangeShowcase";
+import { ProductDiscovery } from "@/components/site/ProductDiscovery";
+import { BrandValues } from "@/components/site/BrandValues";
+import { CompanyStory } from "@/components/site/CompanyStory";
 import { JourneyTimeline } from "@/components/site/JourneyTimeline";
 import { Testimonials } from "@/components/site/Testimonials";
 import { Button } from "@/components/ui/button";
 import { BUSINESS, CONTACT } from "@/lib/business";
-import { PHOTO, STUDIO_RANGE } from "@/assets/company";
+import { PHOTO } from "@/assets/company";
+import { productsQuery } from "@/lib/catalogue";
 
 export const Route = createFileRoute("/")({
+  loader: async ({ context }) => {
+    try {
+      const catalogue = await context.queryClient.ensureQueryData(productsQuery({ pageSize: 60 }));
+      return { discoveryProducts: catalogue.items, catalogueUnavailable: false };
+    } catch {
+      return { discoveryProducts: [], catalogueUnavailable: true };
+    }
+  },
   head: () => ({
     meta: [
       { title: "Plants & Pure — Quality spices, herbs and oils from Accra, Ghana" },
@@ -54,65 +65,13 @@ function SectionHead({ title, kicker, action }: { title: string; kicker?: string
 }
 
 function Home() {
+  const { discoveryProducts, catalogueUnavailable } = Route.useLoaderData();
   return (
-    <>
-      <ImmersiveHero />
+    <div className="pp-home-stage">
+      <Hero />
 
-      {/* Shop by range */}
-      <section className="container-page pt-10 sm:pt-16">
-        <SectionHead
-          kicker="Shop by range"
-          title="Spices, herbs and oils, with cereals on the way."
-          action={
-            <Link to="/shop" className="type-small inline-flex items-center gap-1 font-semibold hover:text-brand">
-              All products <ArrowRight className="h-4 w-4" />
-            </Link>
-          }
-        />
-        <div className="mt-10">
-          <RangeShowcase />
-        </div>
-      </section>
-
-      {/* Studio range: endless loop, no background panel */}
-      <section className="pt-20 sm:pt-28">
-        <div className="container-page">
-          <SectionHead
-            kicker="The range"
-            title="Every bottle, shot in the studio."
-            action={
-              <Button asChild variant="outline" size="sm">
-                <Link to="/shop">
-                  Shop the range <ArrowRight />
-                </Link>
-              </Button>
-            }
-          />
-        </div>
-        <div className="loop-viewport mt-10" aria-label="Plants & Pure product range" style={{ "--loop-duration": `${STUDIO_RANGE.length * 6}s` } as React.CSSProperties}>
-          <div className="loop-track">
-            {[1, 2].flatMap((copy) =>
-              STUDIO_RANGE.map((item) => (
-                <Link
-                  key={`${copy}-${item.name}`}
-                  to="/shop"
-                  search={{ q: item.search }}
-                  data-loop-copy={copy}
-                  aria-hidden={copy === 2 ? true : undefined}
-                  tabIndex={copy === 2 ? -1 : undefined}
-                  aria-label={copy === 1 ? `Shop ${item.name}` : undefined}
-                  className="group relative w-[13.5rem] shrink-0 sm:w-[16rem]"
-                >
-                  <div className="relative aspect-[3/4] overflow-hidden rounded-[1.25rem] bg-night transition-[box-shadow,transform] duration-500 ease-[var(--ease-settle)] group-hover:-translate-y-1.5 group-hover:shadow-lift">
-                    <img src={item.src} alt={copy === 1 ? `${item.name} by Plants & Pure` : ""} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-[1200ms] ease-[var(--ease-settle)] group-hover:scale-105" />
-                  </div>
-                  <p className="type-small mt-3 font-medium">{item.name}</p>
-                </Link>
-              )),
-            )}
-          </div>
-        </div>
-      </section>
+      <div id="discover-range" className="pp-scroll-over scroll-mt-[4.5rem] lg:navdock:scroll-mt-0">
+        <ProductDiscovery products={discoveryProducts} catalogueUnavailable={catalogueUnavailable} />
 
       {/* Pouches & bottles */}
       <section className="container-page pt-20 sm:pt-28">
@@ -155,36 +114,13 @@ function Home() {
       {/* Values — EATHI */}
       <section className="container-page pt-24 sm:pt-32">
         <SectionHead kicker="What guides us" title="Five values, one standard: EATHI." />
-        <ul className="mt-10 grid gap-px overflow-hidden rounded-[1.75rem] border border-border bg-border sm:grid-cols-2 lg:grid-cols-5">
-          {BUSINESS.values.map((v, i) => (
-            <Reveal as="li" key={v.name} delay={i * 90} className="group bg-surface p-6 transition-colors duration-500 hover:bg-sage lg:p-7">
-              <span className="font-display text-6xl leading-none text-brand-gradient">{v.letter}</span>
-              <h3 className="type-sub mt-6">{v.name}</h3>
-              <p className="type-small mt-3 text-muted-foreground">{v.body}</p>
-            </Reveal>
-          ))}
-        </ul>
+        <BrandValues />
       </section>
 
-      {/* Story */}
-      <section className="pt-24 sm:pt-32">
-        <div className="w-full bg-brand-gradient text-pepper-foreground">
-          <div className="container-page grid items-center gap-10 py-14 sm:py-20 lg:grid-cols-2 lg:gap-16">
-            <Reveal className="relative">
-              <img src={PHOTO.flatlayPouches} alt="Plants & Pure pouches of rosemary, garlic and cinnamon with whole spices" width={1080} height={720} loading="lazy" decoding="async" className="aspect-[4/3] w-full rounded-[1.5rem] object-cover shadow-[0_40px_80px_-30px_rgb(0_0_0/0.6)]" />
-            </Reveal>
-            <Reveal delay={120}>
-              <p className="type-small font-semibold text-lime">Since {BUSINESS.foundedLabel}</p>
-              <h2 className="type-section mt-2">A dream to make life a little more beautiful and healthy.</h2>
-              <p className="type-body mt-5 max-w-lg text-pepper-foreground/85">{BUSINESS.story.origin}</p>
-              <p className="type-body mt-3 max-w-lg text-pepper-foreground/85">{BUSINESS.story.paragraphs[1]}</p>
-              <Button asChild variant="inverse" size="lg" className="mt-8">
-                <Link to="/about">
-                  Read our story <ArrowRight />
-                </Link>
-              </Button>
-            </Reveal>
-          </div>
+      {/* Company story — genuine company photography, not historical reenactments. */}
+      <section className="mt-24 border-y border-border bg-surface-subtle sm:mt-32">
+        <div className="container-page py-14 sm:py-20">
+          <CompanyStory />
         </div>
       </section>
 
@@ -246,6 +182,7 @@ function Home() {
           </Reveal>
         </div>
       </section>
-    </>
+      </div>
+    </div>
   );
 }

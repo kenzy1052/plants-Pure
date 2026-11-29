@@ -8,6 +8,9 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+.next
+.next/
+.lovable/
 dist
 dist-ssr
 .output
@@ -30,11 +33,3 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-
-.next/
-node_modules/
-.output/
-.wrangler/
-.env.local
-*.sst
-Recording_*.mp4

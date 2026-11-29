@@ -4,16 +4,24 @@ import { ShoppingCart } from "lucide-react";
 import { cldUrl } from "@/lib/catalogue";
 import { companyPhotoFor } from "@/assets/company";
 import { useCart } from "@/lib/cart-store";
-import { formatGHS } from "@/lib/money";
+import { CURRENCY_SYMBOL, formatAmount, formatGHS } from "@/lib/money";
 import type { Product } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+/**
+ * `GH₵  ~~60.00~~  45.00` — the symbol is written once, the old price is struck through,
+ * and the new price sits beside it. Assistive tech hears the plain sentence instead.
+ */
 export function Price({ price, compareAt, className }: { price: number; compareAt?: number | null; className?: string }) {
   const onSale = typeof compareAt === "number" && compareAt > price;
   return (
-    <span className={cn("inline-flex items-baseline gap-2 tabular-nums", className)}>
-      <span>{formatGHS(price)}</span>
-      {onSale && <s className="text-[0.85em] font-normal text-muted-foreground">{formatGHS(compareAt!)}</s>}
+    <span className={cn("inline-flex items-baseline gap-1.5 tabular-nums", className)}>
+      <span className="sr-only">Price {formatGHS(price)}{onSale ? `, was ${formatGHS(compareAt!)}` : ""}</span>
+      <span aria-hidden className="inline-flex items-baseline gap-1.5">
+        <span>{CURRENCY_SYMBOL}</span>
+        {onSale && <s className="text-[0.85em] font-normal text-muted-foreground">{formatAmount(compareAt!)}</s>}
+        <span>{formatAmount(price)}</span>
+      </span>
     </span>
   );
 }
@@ -35,42 +43,45 @@ export function ProductImage({ src, alt, className, w = 700, priority = false, s
 export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
   const add = useCart((s) => s.add);
   const soldOut = product.stock <= 0;
-  const onSale = product.compare_at_price != null && product.compare_at_price > product.price;
   const lowStock = !soldOut && product.stock <= 5;
   const image = product.images[0];
-  const meta = [product.weight_grams ? `${product.weight_grams} g` : null, lowStock ? `Only ${product.stock} left` : null].filter(Boolean).join(" · ");
   return (
-    <article className="group relative flex h-full flex-col bg-background focus-within:outline-none">
-      <div className="relative aspect-square overflow-hidden rounded-[1.25rem] bg-container ring-1 ring-inset ring-transparent transition-shadow duration-500 group-focus-within:ring-ring">
-        <ProductImage src={image?.url} alt={image?.alt || product.title} priority={priority} w={600} square className={cn("transition-transform duration-[900ms] ease-[var(--ease-settle)] group-hover:scale-[1.06]", soldOut && "opacity-60 grayscale-[30%]")} />
-        <div className="absolute left-2.5 top-2.5 flex flex-col items-start gap-1">
-          {soldOut && <span className="type-label rounded-full bg-surface px-2 py-0.5 text-foreground">Sold out</span>}
-          {onSale && !soldOut && <span className="type-label rounded-full bg-brand-gradient px-2 py-0.5 text-pepper-foreground">Sale</span>}
-          {product.is_featured && !soldOut && <span className="type-label rounded-full bg-lime-gradient px-2 py-0.5 text-lime-foreground">Bestseller</span>}
+    <article className="group relative flex h-full flex-col focus-within:outline-none">
+      <div className="relative aspect-[4/5] overflow-hidden rounded-[1.75rem] bg-container ring-1 ring-inset ring-border/60 transition-[box-shadow,border-radius] duration-700 ease-[var(--ease-settle)] group-hover:rounded-[2.25rem] group-hover:shadow-lift group-focus-within:ring-2 group-focus-within:ring-ring">
+        <span aria-hidden="true" className="pp-card-halo z-10 mix-blend-multiply dark:mix-blend-screen" />
+        <ProductImage src={image?.url} alt={image?.alt || product.title} priority={priority} w={640} className={cn("mix-blend-multiply transition-transform duration-[1100ms] dark:mix-blend-normal ease-[var(--ease-settle)] group-hover:scale-[1.07]", soldOut && "opacity-60 grayscale-[30%]")} />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-foreground/25 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" aria-hidden="true" />
+        <div className="absolute left-3 top-3 z-20 flex flex-col items-start gap-1.5">
+          {soldOut && <span className="type-label rounded-full bg-surface/95 px-2.5 py-1 text-foreground shadow-soft backdrop-blur">Sold out</span>}
+          {lowStock && <span className="type-label rounded-full bg-surface/95 px-2.5 py-1 text-pepper shadow-soft backdrop-blur">Only {product.stock} left</span>}
         </div>
+        {product.weight_grams ? (
+          <span className="absolute right-3 top-3 z-20 rounded-full bg-surface/90 px-2.5 py-1 text-[0.6875rem] font-semibold tabular-nums text-foreground/80 backdrop-blur">{product.weight_grams} g</span>
+        ) : null}
+        <button
+          type="button"
+          disabled={soldOut}
+          onClick={() => add(product, 1)}
+          aria-label={soldOut ? `${product.title} is sold out` : `Add ${product.title} to cart`}
+          className="absolute bottom-3 right-3 z-20 inline-flex h-11 items-center justify-center gap-0 overflow-hidden rounded-full bg-pepper px-3 text-pepper-foreground shadow-lift transition-[gap,padding,transform,background-color] duration-500 ease-[var(--ease-settle)] hover:bg-pepper-hover active:scale-95 disabled:bg-surface disabled:text-muted-foreground sm:group-hover:gap-2 sm:group-hover:px-4"
+        >
+          <ShoppingCart className="h-4 w-4 shrink-0" />
+          <span aria-hidden="true" className="type-button max-w-0 overflow-hidden whitespace-nowrap transition-[max-width] duration-500 ease-[var(--ease-settle)] sm:group-hover:max-w-[4rem]">{soldOut ? "" : "Add"}</span>
+          <span className="sr-only">{soldOut ? "Sold out" : "Add to cart"}</span>
+        </button>
       </div>
-      <div className="flex flex-1 flex-col px-0.5 pt-3">
-        <h3 className="type-product truncate">
+      <div className="flex flex-1 flex-col px-1 pt-4">
+        {product.category && <p className="type-label truncate text-muted-foreground">{product.category.name}</p>}
+        <h3 className="mt-1 font-display text-[1.2rem] leading-snug text-heading sm:text-[1.35rem]">
           {/* Stretched link: the whole card opens the product page (description, price, details). */}
-          <Link to="/product/$slug" params={{ slug: product.slug }} title={product.title} className="transition-colors after:absolute after:inset-0 after:content-[''] hover:text-brand focus-visible:outline-none">
+          <Link to="/product/$slug" params={{ slug: product.slug }} title={product.title} className="line-clamp-2 transition-colors after:absolute after:inset-0 after:z-0 after:content-[''] hover:text-pepper focus-visible:outline-none">
             {product.title}
           </Link>
         </h3>
-        {(product.tagline || meta) && (
-          <p className="type-small mt-0.5 truncate text-muted-foreground">{product.tagline || meta}</p>
-        )}
-        <div className="mt-auto flex items-center justify-between gap-2 pt-2.5">
-          <Price price={product.price} compareAt={product.compare_at_price} className="type-body font-bold" />
-          <button
-            type="button"
-            disabled={soldOut}
-            onClick={() => add(product, 1)}
-            aria-label={soldOut ? `${product.title} is sold out` : `Add ${product.title} to cart`}
-            className="relative z-10 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-gradient text-sm font-semibold text-primary-foreground transition-[filter,transform] hover:brightness-110 active:scale-95 disabled:bg-none disabled:bg-container disabled:text-muted-foreground"
-          >
-            <ShoppingCart className="h-4 w-4" />
-            <span className="sr-only">{soldOut ? "Sold out" : "Add to cart"}</span>
-          </button>
+        {product.tagline && <p className="type-small mt-1 line-clamp-1 text-muted-foreground">{product.tagline}</p>}
+        <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+          <Price price={product.price} compareAt={product.compare_at_price} className="type-body font-semibold" />
+          <span aria-hidden="true" className="h-px flex-1 origin-left scale-x-50 bg-border transition-transform duration-700 ease-[var(--ease-settle)] group-hover:scale-x-100" />
         </div>
       </div>
     </article>

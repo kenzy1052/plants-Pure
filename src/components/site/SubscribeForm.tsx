@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
 import { subscribeToUpdates } from "@/lib/growth.functions";
-import "./growth.css";
+import "./footer.css";
 
 /** Footer e-mail sign-up. Honeypot-protected; the server saves one row per address and sends a welcome e-mail through Resend. */
 export function SubscribeForm({ source = "footer" }: { source?: string }) {
@@ -34,8 +34,8 @@ export function SubscribeForm({ source = "footer" }: { source?: string }) {
 
   if (state === "done") {
     return (
-      <div role="status" className="flex items-start gap-3 rounded-2xl bg-white/15 p-4 text-white">
-        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-lime" />
+      <div role="status" className="pp-footer-done">
+        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
         <p className="type-small font-medium">{message}</p>
       </div>
     );
@@ -52,11 +52,11 @@ export function SubscribeForm({ source = "footer" }: { source?: string }) {
         <input ref={trap} type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] h-0 w-0 opacity-0" />
         <button type="submit" className="subscribe-btn" disabled={state === "busy"}>
           {state === "busy" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          Join <ArrowRight className="h-4 w-4" />
+          Subscribe <ArrowRight className="h-4 w-4 max-[379px]:hidden" />
         </button>
       </div>
       {message && (
-        <p role="alert" className="type-small mt-3 text-white">
+        <p role="alert" className="type-small mt-3">
           {message}
         </p>
       )}

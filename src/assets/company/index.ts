@@ -24,6 +24,19 @@ import flatlayChili from "./flatlay-chili.webp";
 import pouchesScoop from "./pouches-scoop.webp";
 import pouchesStudio from "./pouches-studio.webp";
 import pouchesRow from "./pouches-row.webp";
+import cinnamonCutout from "./cutouts/cinnamon.png";
+import garlicCutout from "./cutouts/garlic.png";
+import curryCutout from "./cutouts/curry.png";
+import gingerCutout from "./cutouts/ginger.png";
+import whitePepperCutout from "./cutouts/white-pepper.png";
+import blackPepperCutout from "./cutouts/black-pepper.png";
+import allSpiceCutout from "./cutouts/all-spice.png";
+import aniseSeedCutout from "./cutouts/anise-seed.png";
+import rosemaryCutout from "./cutouts/rosemary.png";
+import clovesCutout from "./cutouts/cloves.png";
+import onionCutout from "./cutouts/onion.png";
+import sorghumCutout from "./cutouts/sorghum.png";
+import coconutOilCutout from "./cutouts/coconut-oil-bottle.png";
 
 export const PHOTO = {
   logo,
@@ -51,19 +64,19 @@ export const PHOTO = {
 
 /** Studio bottle shots, labelled exactly as printed on each pack. Used for the range rail. */
 export const STUDIO_RANGE = [
-  { name: "Cinnamon powder", src: cinnamon, search: "cinnamon" },
-  { name: "Garlic powder", src: garlic, search: "garlic" },
-  { name: "Curry powder", src: curry, search: "curry" },
-  { name: "Ginger powder", src: ginger, search: "ginger" },
-  { name: "Ground white pepper", src: whitePepper, search: "white pepper" },
-  { name: "Ground black pepper", src: blackPepper, search: "black pepper" },
-  { name: "All spice blend", src: allSpice, search: "all spice" },
-  { name: "Anise seeds", src: aniseSeed, search: "anise" },
-  { name: "Rosemary powder", src: rosemary, search: "rosemary" },
-  { name: "Cloves powder", src: cloves, search: "cloves" },
-  { name: "Onion powder", src: onion, search: "onion" },
-  { name: "Sorghum (waakye leaves) powder", src: sorghum, search: "sorghum" },
-  { name: "Virgin coconut oil", src: coconutOilBottle, search: "coconut" },
+  { name: "Cinnamon powder", src: cinnamon, cutout: cinnamonCutout, search: "cinnamon", packCategory: "Spice", packWeight: "2.64 oz (75g)", tone: "warm" },
+  { name: "Garlic powder", src: garlic, cutout: garlicCutout, search: "garlic", packCategory: "Spice", packWeight: "2.47 oz (70g)", tone: "sand" },
+  { name: "Curry powder", src: curry, cutout: curryCutout, search: "curry", packCategory: "Spice", packWeight: "2.64 oz (75g)", tone: "spice" },
+  { name: "Ginger powder", src: ginger, cutout: gingerCutout, search: "ginger", packCategory: "Spice", packWeight: "2.46 oz (70g)", tone: "sand" },
+  { name: "Ground white pepper", src: whitePepper, cutout: whitePepperCutout, search: "white pepper", packCategory: "Spice", packWeight: "2.47 oz (70g)", tone: "sand" },
+  { name: "Ground black pepper", src: blackPepper, cutout: blackPepperCutout, search: "black pepper", packCategory: "Spice", packWeight: "2.47 oz (70g)", tone: "warm" },
+  { name: "All spice blend", src: allSpice, cutout: allSpiceCutout, search: "all spice", packCategory: "Spice", packWeight: "2.64 oz (75g)", tone: "spice" },
+  { name: "Anise seeds", src: aniseSeedTwo, cutout: aniseSeedCutout, search: "anise", packCategory: "Spice", packWeight: "2.29 oz (65g)", tone: "warm" },
+  { name: "Rosemary powder", src: rosemary, cutout: rosemaryCutout, search: "rosemary", packCategory: "Herb", packWeight: "2.12 oz (60g)", tone: "herb" },
+  { name: "Cloves powder", src: cloves, cutout: clovesCutout, search: "cloves", packCategory: "Spice", packWeight: "2.29 oz (65g)", tone: "spice" },
+  { name: "Onion powder", src: onion, cutout: onionCutout, search: "onion", packCategory: "Spice", packWeight: "2.64 oz (75g)", tone: "sand" },
+  { name: "Sorghum (waakye leaves) powder", src: sorghum, cutout: sorghumCutout, search: "sorghum", packCategory: "Herb", packWeight: "2.11 oz (60g)", tone: "herb" },
+  { name: "Virgin coconut oil", src: coconutOilBottle, cutout: coconutOilCutout, search: "coconut", packCategory: "Natural oil", packWeight: "250ml (8.454 oz)", tone: "oil" },
 ] as const;
 
 /**

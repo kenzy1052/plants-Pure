@@ -178,7 +178,7 @@ export function ImmersiveHero() {
       // Stand rises from below the stage edge
       const rises = DISCS.map((d) => smootherstep(d.rise[0], d.rise[1], progress));
       const discNames = ["left", "center", "right"];
-      rises.forEach((e, i) => set(`--pp-d-${discNames[i]}`, `${(offsets[i] * (1 - e)).toFixed(2)}px`));
+      rises.forEach((e, i) => set(`--pp-d-${discNames[i]}`, `${((offsets[i] ?? 0) * (1 - e)).toFixed(2)}px`));
       set("--pp-stand-reflect", smoothstep(0.55, 0.86, progress).toFixed(3));
       set("--pp-bottle-reflect", (0.22 * (1 - smoothstep(0.1, 0.4, progress))).toFixed(3));
       set("--pp-contact", smoothstep(0.7, 0.86, progress).toFixed(3));
@@ -211,7 +211,7 @@ export function ImmersiveHero() {
         // visible base: rises with a small overshoot, then is lowered onto the disc surface
         let base = mix(from.base * H, finBase, settle) - H * 0.018 * Math.sin(Math.PI * settle);
         // never let a bottle sink into its disc while the disc is still rising
-        base = Math.min(base, finBase + offsets[product.disc] * (1 - rises[product.disc]));
+        base = Math.min(base, finBase + (offsets[product.disc] ?? 0) * (1 - (rises[product.disc] ?? 1)));
 
         const imgBottom = base + pad * finH * scale;
         node.style.setProperty("--pp-x", `${(cx - finW / 2).toFixed(2)}px`);

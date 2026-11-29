@@ -17,7 +17,15 @@ import { AudiencePanel } from "@/components/admin/AudiencePanel";
 export const Route = createFileRoute("/admin")({
   validateSearch: (s) =>
     z.object({ tab: z.enum(["overview", "orders", "products", "reviews", "audience"]).optional().catch(undefined), p: z.string().max(60).optional().catch(undefined) }).parse(s),
-  head: () => ({ meta: [{ title: "Admin | Plants & Pure" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({ meta: [
+    { title: "Admin | Plants & Pure" },
+    { name: "description", content: "Plants & Pure team administration." },
+    { property: "og:title", content: "Administration — Plants & Pure" },
+    { property: "og:description", content: "Plants & Pure team administration." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+    { name: "robots", content: "noindex, nofollow" },
+  ] }),
   component: Admin,
 });
 
