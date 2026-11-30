@@ -82,6 +82,12 @@
   html:not([data-nav="top"]) .pp-table-hero-shade { top: 0; }
   html:not([data-nav="top"]) .pp-table-hero-content { padding-top: 0; }
 }
+/* Switching navigation: the hero eases into the space the top bar frees, and back. */
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .pp-table-hero-picture,
+  .pp-table-hero-shade { transition: top 520ms var(--ease-settle); }
+  .pp-table-hero-content { transition: padding-top 720ms var(--ease-settle); }
+}
 @media (min-width: 1024px) and (max-height: 700px) {
   .pp-table-hero-lead { margin-block: 1rem 1.25rem; }
 }

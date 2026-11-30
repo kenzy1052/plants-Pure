@@ -108,7 +108,7 @@ function Shop() {
       </section>
 
       {/* Toolbar */}
-      <section className="container-page sticky top-[5rem] z-30 mt-5 sm:top-[5.25rem] lg:navdock:top-4 lg:navdock:pr-24">
+      <section className="container-page sticky top-[5rem] z-30 mt-5 sm:top-[5.25rem] lg:transition-[top,padding] lg:duration-700 lg:ease-[var(--ease-settle)] motion-reduce:transition-none lg:navdock:top-4 lg:navdock:pr-24">
         <div className="flex items-center gap-2 rounded-full border border-border bg-background/80 p-1.5 shadow-soft backdrop-blur-xl">
           <label className="relative flex min-w-0 flex-1 items-center">
             <Search className="pointer-events-none absolute left-4 h-4 w-4 text-muted-foreground" />

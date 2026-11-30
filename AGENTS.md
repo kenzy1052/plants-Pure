@@ -50,6 +50,7 @@ use the editor.
 
 ## Navigation (Phase 2)
 - Desktop nav mode ("dock" default | "top") lives on `<html data-nav>`, set pre-paint by `navBootScript` and changed only via `setNavMode` in src/lib/nav-mode.ts (key `pp-nav-mode`); components show/hide with the `navtop:`/`navdock:` CSS variants. Why: no flash, no hydration mismatch, switching never reloads or scrolls.
+- The two switch buttons call `switchNav` in src/lib/nav-morph.ts, which animates an overlay (measured from the `data-pp-*` attributes in Header and FloatingDock) and calls `setNavMode` underneath; reduced motion switches instantly. Why: client requested the collapse, drop-and-bounce and fly-and-expand transitions.
 - The five primary destinations come from `PRIMARY_NAV` in src/components/site/nav/nav-items.ts; dock, top bar and mobile menu must stay in sync with it. Why: one list, no drift. Below lg the dock is hidden and the header + overlay menu is always used.
 
 ## Hero (Phase 3)
@@ -66,5 +67,5 @@ use the editor.
 
 ## Signature experience (Phase 6)
 - Hero, product orbit, mobile side dock, shop and product stage styles live in `src/components/site/signature.css`, imported by the components that use them. Why: keeps the large styles.css stable and each effect easy to find.
-- Below lg the header shows logo, Checkout, account and a morphing hamburger; the hamburger unfolds `MobileDock` (icons with labels, scrollable) under it instead of a full-screen menu. Why: client requested the dock pattern on phones.
+- Below lg the header shows logo, an icon-only checkout button, account and a morphing hamburger; the hamburger unfolds `MobileDock` (icons with labels, scrollable) under it instead of a full-screen menu. Why: client requested the dock pattern on phones.
 - Product page: inline quantity + add-to-cart from lg up, StickyBuyBar only below lg. Why: avoids two buy controls on desktop.

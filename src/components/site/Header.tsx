@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronLeft, Search, ShoppingCart, User } from "lucide-react";
-import { setNavMode } from "@/lib/nav-mode";
+import { switchNav } from "@/lib/nav-morph";
 import { categoriesQuery } from "@/lib/catalogue";
 import { cartCount, useCart } from "@/lib/cart-store";
 import { usePageTitle } from "@/lib/page-title";
@@ -74,7 +74,7 @@ export function Header() {
 
   return (
     <>
-      <header className={cn("fixed inset-x-0 top-0 z-50 w-full max-w-full overflow-x-clip transition-[box-shadow,transform,opacity,visibility] duration-500 ease-[var(--ease-settle)] motion-reduce:transition-none lg:navdock:invisible lg:navdock:-translate-y-full lg:navdock:opacity-0", scrolled && "shadow-soft")}>
+      <header data-pp-topnav className={cn("fixed inset-x-0 top-0 z-50 w-full max-w-full overflow-x-clip transition-[box-shadow,transform,opacity,visibility] duration-500 ease-[var(--ease-settle)] motion-reduce:transition-none lg:navdock:invisible lg:navdock:-translate-y-full lg:navdock:opacity-0", scrolled && "shadow-soft")}>
         <div className={cn("relative border-b border-border backdrop-blur-xl transition-colors duration-500", scrolled ? "bg-background/85" : "bg-background")}>
           <nav
             aria-label="Main"
@@ -83,9 +83,10 @@ export function Header() {
           >
             {/* Page title (product name) that takes over the left side of the bar once the page heading scrolls away */}
             <div
+              data-pp-morph-item
               aria-hidden={!pageTitle}
               className={cn(
-                "absolute inset-y-0 left-[var(--g)] right-[calc(var(--g)_+_13rem)] flex items-center gap-2 transition-all duration-300 ease-[var(--ease-settle)] sm:right-[calc(var(--g)_+_13.75rem)] lg:right-[calc(var(--g)_+_27rem)]",
+                "absolute inset-y-0 left-[var(--g)] right-[calc(var(--g)_+_8.75rem)] flex items-center gap-2 transition-all duration-300 ease-[var(--ease-settle)] lg:right-[calc(var(--g)_+_27rem)]",
                 pageTitle ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0",
               )}
             >
@@ -98,17 +99,17 @@ export function Header() {
               </div>
             </div>
 
-            <Link to="/" aria-label="Plants & Pure home" tabIndex={pageTitle ? -1 : 0} className={cn("shrink-0 transition-all duration-300 ease-[var(--ease-settle)]", pageTitle && "pointer-events-none -translate-y-3 opacity-0")}>
+            <Link data-pp-morph-item to="/" aria-label="Plants & Pure home" tabIndex={pageTitle ? -1 : 0} className={cn("shrink-0 transition-all duration-300 ease-[var(--ease-settle)]", pageTitle && "pointer-events-none -translate-y-3 opacity-0")}>
               <Logo priority className="h-11 sm:h-[3.1rem] transition-transform duration-500 ease-[var(--ease-settle)] hover:scale-105" />
             </Link>
 
             <ul className={cn("hidden items-center gap-5 transition-all xl:gap-8 duration-300 ease-[var(--ease-settle)] lg:flex", pageTitle && "pointer-events-none -translate-y-3 opacity-0")}>
-              <li>
+              <li data-pp-morph-item>
                 <Link to="/" activeOptions={{ exact: true }} className={navLink}>
                   Home
                 </Link>
               </li>
-              <li className="relative" onMouseEnter={() => setShopOpen(true)} onMouseLeave={() => setShopOpen(false)}>
+              <li data-pp-morph-item className="relative" onMouseEnter={() => setShopOpen(true)} onMouseLeave={() => setShopOpen(false)}>
                 <div className="flex items-center gap-1">
                   <Link to="/shop" className={navLink} activeOptions={{ exact: false }}>
                     Shop
@@ -136,17 +137,17 @@ export function Header() {
                   </div>
                 </div>
               </li>
-              <li>
+              <li data-pp-morph-item>
                 <Link to="/about" className={navLink}>
                   Our Story
                 </Link>
               </li>
-              <li>
+              <li data-pp-morph-item>
                 <Link to="/track" className={navLink}>
                   Track Order
                 </Link>
               </li>
-              <li>
+              <li data-pp-morph-item>
                 <Link to="/contact" className={navLink}>
                   Contact
                 </Link>
@@ -154,25 +155,27 @@ export function Header() {
             </ul>
 
             <div className="flex shrink-0 items-center gap-0.5">
-              <div className="hidden lg:block">
+              <div data-pp-morph-item className="hidden lg:block">
                 <IconButton label="Search products" onClick={() => setSearchOpen(true)}>
                   <Search className="h-[18px] w-[18px]" />
                 </IconButton>
               </div>
               <Link
+                data-pp-morph-item
                 to="/checkout"
                 aria-label={`Checkout, ${count} items`}
-                className="type-button relative mr-1 inline-flex h-10 items-center gap-2 rounded-full bg-primary px-3.5 sm:px-4 lg:ml-1 text-primary-foreground transition-colors duration-[var(--duration-fast)] hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background lg:inline-flex"
+                className="type-button relative mr-1 inline-flex h-10 w-10 items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground lg:ml-1 lg:w-auto lg:px-4 transition-colors duration-[var(--duration-fast)] hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 <ShoppingCart className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                <span className="max-[359px]:sr-only">Checkout</span>
+                <span className="hidden lg:inline">Checkout</span>
                 {count > 0 && (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-foreground px-1.5 text-[11px] font-semibold tabular-nums text-primary">
+                  <span className="absolute -right-1 -top-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-pepper px-1 text-[10px] font-semibold tabular-nums text-pepper-foreground lg:static lg:h-5 lg:min-w-5 lg:bg-primary-foreground lg:px-1.5 lg:text-[11px] lg:text-primary">
                     {count}
                   </span>
                 )}
               </Link>
               <Link
+                data-pp-morph-item
                 to={user ? (staff ? "/admin" : "/account") : "/auth/sign-in"}
                 aria-label={user ? (staff ? "Admin" : "My account") : "Sign in"}
                 title={user ? (staff ? "Admin" : "My account") : "Sign in"}
@@ -180,15 +183,20 @@ export function Header() {
               >
                 <User className="h-[18px] w-[18px]" />
               </Link>
-              <div className="hidden lg:block">
+              <div data-pp-morph-item className="hidden lg:block">
                 <ThemeToggle />
               </div>
               <button
                 id="pp-use-floating-dock"
                 type="button"
-                onClick={() => {
-                  setNavMode("dock");
-                  requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('[aria-controls="pp-dock-items"]')?.focus({ preventScroll: true }));
+                data-pp-dock-toggle
+                data-pp-morph-item
+                onClick={(event) => {
+                  // Keyboard activation carries focus across to the dock's menu button.
+                  const byKeyboard = event.detail === 0;
+                  void switchNav("dock").then(() => {
+                    if (byKeyboard) requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('[aria-controls="pp-dock-items"]')?.focus({ preventScroll: true }));
+                  });
                 }}
                 aria-label="Use dock"
                 title="Use dock"

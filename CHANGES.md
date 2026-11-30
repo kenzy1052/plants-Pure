@@ -23,3 +23,11 @@ Optional clean-up: delete the old, now-unused src/assets/ranges/{spices,herbs,oi
 
 Delete: src/components/site/ScrollProgress.tsx, src/assets/hero-still-life-light.webp, src/assets/hero-still-life-dark.webp
 
+# Update 4: files to copy over the repo (same paths)
+
+- src/lib/nav-morph.ts (NEW): animated switch between the top bar and the floating dock
+- src/components/site/Header.tsx: starts the animation; checkout is icon-only below 1024px
+- src/components/site/nav/FloatingDock.tsx: starts the return animation
+- src/styles.css: styles for the animation
+- src/components/site/signature.css, src/routes/shop.tsx, src/routes/product.$slug.tsx: page content eases into place when the navigation changes
+- AGENTS.md updated

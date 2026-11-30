@@ -1207,3 +1207,54 @@ html[data-hero-go] .hero-line > span {
   .pp-journey-node-dot,
   .pp-journey-node-year { transition: none; }
 }
+
+/* ---------- Hand-over between the top bar and the floating dock (src/lib/nav-morph.ts) ---------- */
+.pp-morph { position: fixed; inset: 0; z-index: 70; overflow: hidden; pointer-events: none; }
+.pp-morph-pill {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 9999px;
+  color: var(--primary-foreground);
+  will-change: transform;
+}
+.pp-morph-pill > svg { width: 1.25rem; height: 1.25rem; }
+.pp-morph-pill > svg > * { opacity: 0; }
+.pp-morph-floor,
+.pp-morph-ripple {
+  position: absolute;
+  width: 3.5rem;
+  border-radius: 50%;
+  opacity: 0;
+}
+.pp-morph-floor {
+  height: 0.625rem;
+  background: color-mix(in oklab, var(--foreground) 70%, transparent);
+  filter: blur(5px);
+}
+.pp-morph-ripple { height: 3.5rem; border: 2px solid var(--gold); }
+/* The overlay's copy of the bar: contents only, always laid out as the visible top bar. */
+.pp-morph-bar {
+  visibility: visible !important;
+  opacity: 1 !important;
+  transform: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  transition: none !important;
+}
+.pp-morph-bar > div {
+  background: transparent !important;
+  border-color: transparent !important;
+  backdrop-filter: none !important;
+  transition: none !important;
+}
+html[data-nav-morph="wait"] [data-pp-dock-anchor] { pointer-events: none; }
+html[data-nav-morph="run"] :is([data-pp-topnav], [data-pp-dock-anchor]) {
+  visibility: hidden !important;
+  opacity: 0 !important;
+}
+.pp-morph-bar * { transition: none !important; }
+html:is([data-nav-morph="run"], [data-nav-morph="landing"]) :is([data-pp-topnav], [data-pp-topnav] *, [data-pp-dock], [data-pp-dock] *) {
+  transition: none !important;
+}

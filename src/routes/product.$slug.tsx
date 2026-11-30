@@ -185,7 +185,7 @@ function ProductPage() {
         </div>
 
         {/* Details */}
-        <div className="relative z-10 -mt-8 rounded-t-[2.25rem] bg-surface px-5 pb-12 pt-3 shadow-[0_-18px_40px_-22px_rgb(0_0_0/0.4)] sm:px-8 lg:col-span-5 lg:mt-0 lg:navdock:pr-16 lg:rounded-none lg:bg-transparent lg:px-0 lg:pt-6 lg:shadow-none">
+        <div className="relative z-10 -mt-8 rounded-t-[2.25rem] bg-surface px-5 pb-12 pt-3 shadow-[0_-18px_40px_-22px_rgb(0_0_0/0.4)] sm:px-8 lg:col-span-5 lg:mt-0 lg:transition-[padding] lg:duration-700 lg:ease-[var(--ease-settle)] motion-reduce:transition-none lg:navdock:pr-16 lg:rounded-none lg:bg-transparent lg:px-0 lg:pt-6 lg:shadow-none">
           <div aria-hidden className="mx-auto mb-5 h-1.5 w-12 rounded-full bg-border lg:hidden" />
           <div className="flex flex-wrap items-center gap-2">
             {p.category && (

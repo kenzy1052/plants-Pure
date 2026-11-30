@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ChevronUp, Menu, Moon, ShoppingCart, Sun, User, X } from "lucide-react";
 import { cartCount, useCart } from "@/lib/cart-store";
-import { setNavMode, useNavMode } from "@/lib/nav-mode";
+import { useNavMode } from "@/lib/nav-mode";
+import { switchNav } from "@/lib/nav-morph";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { cn } from "@/lib/utils";
 import { Logo } from "../Logo";
@@ -70,11 +71,13 @@ export function FloatingDock() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const switchToTop = () => {
+  const switchToTop = (byKeyboard: boolean) => {
     setOpen(false);
-    setNavMode("top");
-    // Hand focus to the matching control in the top bar so keyboard users are not stranded.
-    requestAnimationFrame(() => document.getElementById("pp-use-floating-dock")?.focus({ preventScroll: true }));
+    // The open dock folds away first, then its button flies up and becomes the bar.
+    void switchNav("top", { waitMs: 430 }).then(() => {
+      // Hand focus to the matching control in the top bar so keyboard users are not stranded.
+      if (byKeyboard) requestAnimationFrame(() => document.getElementById("pp-use-floating-dock")?.focus({ preventScroll: true }));
+    });
   };
 
   const hidden = !open;
@@ -88,6 +91,7 @@ export function FloatingDock() {
 
   return (
     <div
+      data-pp-dock
       className={cn(
         "hidden lg:block transition-[opacity,visibility] duration-500 ease-[var(--ease-settle)] navtop:invisible navtop:opacity-0",
         motion,
@@ -95,6 +99,7 @@ export function FloatingDock() {
     >
       {/* Brand mark stays visible while the bar is replaced by the dock */}
       <Link
+        data-pp-dock-chrome="logo"
         to="/"
         aria-label="Plants & Pure home"
         className="fixed left-[var(--spacing-gutter)] top-4 z-40 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -103,7 +108,7 @@ export function FloatingDock() {
       </Link>
 
       {/* Account, checkout and theme stay at the top-right, opposite the brand mark. */}
-      <div className="fixed right-6 top-5 z-40 flex items-center gap-2 xl:right-8">
+      <div data-pp-dock-chrome="utilities" className="fixed right-6 top-5 z-40 flex items-center gap-2 xl:right-8">
         <Link to={account.to} aria-label={account.label} title={account.label} className={cn(util, "h-10 w-10")}>
           <User className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
         </Link>
@@ -127,10 +132,11 @@ export function FloatingDock() {
         </button>
       </div>
 
-      <div className="fixed right-6 top-1/2 z-[60] -translate-y-1/2 xl:right-8">
+      <div data-pp-dock-anchor className="fixed right-6 top-1/2 z-[60] -translate-y-1/2 xl:right-8">
         <nav aria-label="Main" className="relative h-14 w-14">
           {/* Dock surface: grows equally up and down, so the centre never moves */}
           <div
+            data-pp-dock-surface
             aria-hidden="true"
             className={cn(
               "absolute left-1/2 top-1/2 w-14 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary shadow-lift ring-1 ring-primary-foreground/10 transition-[height,width] duration-[420ms] ease-[var(--ease-settle)]",
@@ -223,7 +229,7 @@ export function FloatingDock() {
           >
             <button
               type="button"
-              onClick={switchToTop}
+              onClick={(event) => switchToTop(event.detail === 0)}
               aria-label="Use top navigation"
               tabIndex={hidden ? -1 : 0}
               aria-hidden={hidden}
