@@ -11,6 +11,8 @@ node_modules
 .next
 .next/
 .lovable/
+.aistudio/
+.vscode/
 dist
 dist-ssr
 .output
@@ -18,6 +20,32 @@ dist-ssr
 .tanstack/**
 .nitro
 *.local
+# Framework build output
+.next/
+out/
+build/
+dist/
+
+# Dependencies
+node_modules/
+
+# Build and development caches
+.turbo/
+.cache/
+.angular/
+.vite/
+
+# Logs
+*.log
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Operating system
+.DS_Store
+Thumbs.db
 
 # Wrangler / Cloudflare
 .wrangler/
