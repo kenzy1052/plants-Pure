@@ -1,9 +1,9 @@
 /*
- * Footer: deep botanical green, cream type and fine gold rules. It looks the same in light and
+ * Footer: coal black, cream type and fine gold rules. It looks the same in light and
  * dark mode, so it only reads the theme-independent tokens from src/styles.css.
  */
 .pp-footer {
-  --ft-bg: color-mix(in oklab, var(--dark-green) 46%, var(--dark-bg));
+  --ft-bg: #0b0e13;
   --ft-text: var(--dark-text);
   --ft-muted: color-mix(in oklab, var(--dark-text) 68%, var(--ft-bg));
   --ft-rule: color-mix(in oklab, var(--gold) 26%, transparent);
@@ -14,7 +14,7 @@
   color: var(--ft-text);
   background:
     radial-gradient(60rem 28rem at 85% 0%, color-mix(in oklab, var(--gold) 11%, transparent), transparent 70%),
-    radial-gradient(50rem 30rem at 0% 100%, color-mix(in oklab, var(--dark-green) 60%, transparent), transparent 70%),
+    radial-gradient(50rem 30rem at 0% 100%, color-mix(in oklab, #bc0203 22%, transparent), transparent 70%),
     var(--ft-bg);
 }
 .pp-footer::before {
@@ -155,23 +155,7 @@
   transform: translateY(-3px);
 }
 
-/* ---------- Signature and bottom bar ---------- */
-.pp-footer-wordmark {
-  /* sized from the viewport so the whole name always fits on one line */
-  font-family: var(--font-display);
-  font-style: italic;
-  font-weight: 500;
-  font-size: 15.4vw;
-  line-height: 1.12;
-  letter-spacing: -0.035em;
-  text-align: center;
-  white-space: nowrap;
-  user-select: none;
-  color: transparent;
-  background: linear-gradient(180deg, color-mix(in oklab, var(--gold) 55%, transparent), color-mix(in oklab, var(--gold) 6%, transparent));
-  background-clip: text;
-  -webkit-background-clip: text;
-}
+/* ---------- Bottom bar ---------- */
 .pp-footer-bottom {
   display: flex;
   flex-direction: column;

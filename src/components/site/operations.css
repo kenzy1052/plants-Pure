@@ -1,0 +1,20 @@
+/* Operations page: five-stage tabs. The tab buttons reuse .pp-recipe-tab (home-sections.css). */
+.pp-ops-tabs {
+  display: flex; gap: clamp(0.5rem, 3vw, 3.5rem);
+  overflow-x: auto; scrollbar-width: none;
+  /* margin auto on the ends centres the row when it fits and still lets it scroll from the first tab when it does not */
+  border-bottom: 1px solid var(--border);
+}
+.pp-ops-tabs::-webkit-scrollbar { display: none; }
+.pp-ops-tabs > :first-child { margin-left: auto; }
+.pp-ops-tabs > :last-child { margin-right: auto; }
+.pp-ops-tabs .pp-recipe-tab { margin-bottom: -1px; }
+
+.pp-ops-panel { animation: pp-ops-in 480ms var(--ease-settle) both; }
+@keyframes pp-ops-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pp-ops-panel { animation: none; }
+}

@@ -20,6 +20,8 @@ import { AuthProvider } from "../lib/auth";
 import { useCart } from "../lib/cart-store";
 import { Header } from "../components/site/Header";
 import { Footer } from "../components/site/Footer";
+import { ShopNowButton } from "../components/site/ShopNowButton";
+import { FooterReveal } from "../components/site/FooterReveal";
 import { Cursor } from "../components/site/Cursor";
 import { Intro } from "../components/site/Intro";
 import { CartDrawer } from "../components/shop/CartDrawer";
@@ -175,12 +177,14 @@ function RootComponent() {
           {pathname !== "/" && <Intro />}
           <Header />
           <FloatingDock />
-          <main id="main" className="min-h-screen">
+          <ShopNowButton />
+          <main id="main">
             <PageTransition>
               <Outlet />
             </PageTransition>
           </main>
           <Footer />
+          <FooterReveal />
           <CartDrawer />
           <Toaster position="bottom-center" />
           <Cursor />

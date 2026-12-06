@@ -31,3 +31,35 @@ Delete: src/components/site/ScrollProgress.tsx, src/assets/hero-still-life-light
 - src/styles.css: styles for the animation
 - src/components/site/signature.css, src/routes/shop.tsx, src/routes/product.$slug.tsx: page content eases into place when the navigation changes
 - AGENTS.md updated
+
+# Update 5: hero carousel redesign
+
+- src/assets/hero/carousel/hero-{1..4}-{340,640,720,1024,1280,1530}.webp (NEW, replaces h{n}-{w}.webp): 24 art-directed banners. The text on them is the original artwork, recomposed per screen shape and never redrawn.
+- src/assets/hero/carousel/index.ts: new file names, `HERO_BREAKPOINTS`.
+- src/components/site/Hero.tsx + hero-carousel.css: no text, dots or CTA over the art. Bottom-right: previous/next arrows with a "01 / 04" counter. Bottom-centre: label-less scroll cue that smooth-scrolls to `#discover-range`. Frame heights: phones 100svh below the header, tablets (720-1023, and phones held sideways) follow the art's 4:3 ratio, desktops 100svh (clamped to 0.9-1.2x the art height). Autoplay, swipe, arrow keys and reduced-motion handling kept.
+- src/components/site/nav/MobileDock.tsx + signature.css: the tablet/phone dock now opens on the left.
+- src/routes/index.tsx: `#discover-range` can take focus after the scroll cue.
+- src/test/hero.test.tsx updated. design/hero-art/: scripts that regenerate the banners (not part of the app build).
+
+# Update 6: navigation, Shop now button, stacked sections
+
+- src/components/site/nav/nav-items.ts: Shop removed from `PRIMARY_NAV`; Recipes, News & Events and Operations added (after Our Story).
+- src/components/site/Header.tsx: top bar renders from `PRIMARY_NAV`; Shop link and its category dropdown removed; links never wrap; Checkout is icon-only until xl so seven links fit at 1024px.
+- src/components/site/nav/FloatingDock.tsx: dock now holds three destinations above Home and three below. MobileDock picks the new items up from `PRIMARY_NAV`.
+- src/components/site/ShopNowButton.tsx (NEW) + src/routes/__root.tsx: fixed red "Shop now" button at the right edge, middle of the screen.
+- src/components/site/ComingSoon.tsx (NEW), src/routes/recipes.tsx, news-events.tsx, operations.tsx (NEW): placeholder pages ("Page design in progress. Coming soon."). src/routeTree.gen.ts regenerated; the three pages added to the sitemap.
+- src/components/site/StackedSections.tsx (NEW) + src/styles.css: hero stays put, sections slide over it. Used by src/routes/index.tsx and src/routes/about.tsx. The old unused `.pp-hero-stage` / `.pp-scroll-over` CSS is removed.
+- src/test/nav.test.tsx (NEW).
+
+
+# Update 7 (P&P Changes 05): Operations page and Starters & Salads recipes
+
+- src/routes/operations.tsx: ComingSoon replaced by the Operations page.
+- src/components/site/OperationsStages.tsx (NEW) + operations.css (NEW): five tabs (Sourcing, Cleaning, Processing, Distributing, Certifications), keyboard-navigable, fade-in on switch. Certifications shows the Ghana FDA logo slot and "FDA APPROVED"; `CERTIFICATIONS` is ready for more verified entries.
+- src/components/site/PhotoSlot.tsx (NEW), src/lib/editorial-images.ts (NEW): photo frame with a labelled placeholder; photos are picked up by file name.
+- src/lib/recipes.ts (NEW): the five Starters & Salads recipes (ingredients, method, Plants & Pure products used).
+- src/routes/recipes_.$slug.tsx (NEW), src/components/site/RecipeDetail.tsx (NEW), recipe-detail.css (NEW): recipe pages at /recipes/<slug>, with previous/next and a link back to the homepage Starters & Salads section.
+- src/components/site/RecipesPreview.tsx: the five Starters & Salads tiles link to their recipe page; other categories unchanged.
+- src/routeTree.gen.ts: route added (regenerates itself on `vite dev` / `vite build`). src/routes/sitemap[.]xml.ts: five recipe URLs added.
+- src/assets/recipes/ and src/assets/operations/ (NEW, README only): where the supplied photographs go.
+- src/test/operations.test.tsx, src/test/recipes.test.ts (NEW). AGENTS.md updated.

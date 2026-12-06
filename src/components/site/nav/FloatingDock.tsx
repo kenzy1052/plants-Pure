@@ -10,13 +10,22 @@ import { Logo } from "../Logo";
 import { PRIMARY_NAV, useAccountTarget } from "./nav-items";
 
 /** Distance between the centres of neighbouring dock buttons, in px. */
-const STEP = 58;
-/** Height of the expanded dock surface: Home plus two buttons above and two below. */
-const SURFACE_OPEN = 60 + STEP * 4;
+const STEP = 54;
+/** Height of the expanded dock surface: Home plus three buttons above and three below. */
+const SURFACE_OPEN = 60 + STEP * 6;
 const SURFACE_CLOSED = 56;
 
 /** Slot relative to the anchored centre: negative is above Home, positive below. */
-const SLOTS: Record<string, number> = { "/shop": -2, "/about": -1, "/track": 1, "/contact": 2 };
+const SLOTS: Record<string, number> = {
+  "/recipes": -3,
+  "/news-events": -2,
+  "/about": -1,
+  "/operations": 1,
+  "/track": 2,
+  "/contact": 3,
+};
+/** Furthest slot from Home; the open/close stagger is scaled by it. */
+const MAX_SLOT = 3;
 
 const motion = "motion-reduce:transition-none motion-reduce:delay-0";
 
@@ -25,7 +34,7 @@ function Tip({ label }: { label: string }) {
     <span
       aria-hidden="true"
       className={cn(
-        "type-small pointer-events-none absolute right-full top-1/2 mr-4 -translate-y-1/2 translate-x-1 whitespace-nowrap rounded-full bg-foreground px-3 py-1.5 font-medium text-background opacity-0 shadow-soft transition-[opacity,transform] duration-200 ease-[var(--ease-settle)]",
+        "type-small pointer-events-none absolute left-full top-1/2 ml-4 -translate-y-1/2 -translate-x-1 whitespace-nowrap rounded-full bg-foreground px-3 py-1.5 font-medium text-background opacity-0 shadow-soft transition-[opacity,transform] duration-200 ease-[var(--ease-settle)]",
         "group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100",
         motion,
       )}
@@ -37,7 +46,7 @@ function Tip({ label }: { label: string }) {
 
 /**
  * Desktop floating navigation dock (default desktop mode). A single button anchored at the
- * middle-right expands symmetrically: two destinations above Home, two below. Hidden below lg
+ * middle-left expands symmetrically: three destinations above Home, three below. Hidden below lg
  * and when the visitor chose the top navigation.
  */
 export function FloatingDock() {
@@ -132,7 +141,7 @@ export function FloatingDock() {
         </button>
       </div>
 
-      <div data-pp-dock-anchor className="fixed right-6 top-1/2 z-[60] -translate-y-1/2 xl:right-8">
+      <div data-pp-dock-anchor className="fixed left-6 top-1/2 z-[60] -translate-y-1/2 xl:left-8">
         <nav aria-label="Main" className="relative h-14 w-14">
           {/* Dock surface: grows equally up and down, so the centre never moves */}
           <div
@@ -171,8 +180,8 @@ export function FloatingDock() {
               const Icon = item.icon;
               const slot = SLOTS[item.to] ?? 0;
               const isHome = slot === 0;
-              const delay = isHome ? 60 : 90 + (Math.abs(slot) - 1) * 60;
-              const closeDelay = isHome ? 0 : (2 - Math.abs(slot)) * 40;
+              const delay = isHome ? 60 : 90 + (Math.abs(slot) - 1) * 50;
+              const closeDelay = isHome ? 0 : (MAX_SLOT - Math.abs(slot)) * 35;
               return (
                 <li key={item.to}>
                   <Link

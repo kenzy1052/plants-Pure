@@ -10,7 +10,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary",
-        pepper: "bg-pepper text-pepper-foreground hover:bg-pepper-hover",
+        pepper: "bg-btn-red text-white hover:bg-btn-red-hover active:bg-btn-red-active focus-visible:ring-btn-red",
         lime: "bg-sage-strong text-forest hover:bg-sage",
         sage: "bg-sage text-forest hover:bg-sage-strong",
         // Secondary action: understated outline, clearly distinct from the filled primary.

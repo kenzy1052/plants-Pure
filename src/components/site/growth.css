@@ -32,7 +32,7 @@
     linear-gradient(180deg, #1b1f26 0%, #151920 62%, #101318 100%);
 }
 a.range-card:hover, a.range-card:focus-visible { transform: translateY(-6px); box-shadow: 0 40px 70px -40px rgb(60 30 10 / 0.45); }
-.range-card:focus-visible { outline: 3px solid #a6f916; outline-offset: 3px; }
+.range-card:focus-visible { outline: 3px solid #bc0203; outline-offset: 3px; }
 
 .range-copy { position: relative; z-index: 3; padding: clamp(1.1rem, 7%, 1.6rem); }
 .range-name { font-family: var(--font-display); font-size: clamp(1.7rem, 1.2rem + 1.3vw, 2.2rem); line-height: 1.05; letter-spacing: -0.02em; }
@@ -106,7 +106,7 @@ a.range-card:hover .range-products::after { opacity: 0.75; transform: scaleX(0.9
 .range-card[data-soon="true"] {
   color: var(--night-foreground);
   background:
-    radial-gradient(80% 60% at 100% 0%, rgb(166 249 22 / 0.12), transparent 60%),
+    radial-gradient(80% 60% at 100% 0%, rgb(188 2 3 / 0.12), transparent 60%),
     var(--night);
   border: 1px dashed rgb(255 255 255 / 0.14);
 }
@@ -132,8 +132,8 @@ a.range-card:hover .range-products::after { opacity: 0.75; transform: scaleX(0.9
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #1f3a00;
-  background: linear-gradient(135deg, #a6f916, #6fbf00);
+  color: #ffffff;
+  background: linear-gradient(135deg, #bc0203, #970202);
 }
 .range-notify {
   position: relative;

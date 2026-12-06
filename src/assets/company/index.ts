@@ -24,6 +24,7 @@ import flatlayChili from "./flatlay-chili.webp";
 import pouchesScoop from "./pouches-scoop.webp";
 import pouchesStudio from "./pouches-studio.webp";
 import pouchesRow from "./pouches-row.webp";
+import shakerBottles from "./shaker-bottles.jpg";
 import cinnamonCutout from "./cutouts/cinnamon.png";
 import garlicCutout from "./cutouts/garlic.png";
 import curryCutout from "./cutouts/curry.png";
@@ -60,6 +61,7 @@ export const PHOTO = {
   pouchesScoop,
   pouchesStudio,
   pouchesRow,
+  shakerBottles,
 } as const;
 
 /** Studio bottle shots, labelled exactly as printed on each pack. Used for the range rail. */

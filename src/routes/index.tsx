@@ -1,9 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, MapPin } from "lucide-react";
 import { Hero } from "@/components/site/Hero";
+import { StackedSections } from "@/components/site/StackedSections";
 import { Reveal } from "@/components/site/Reveal";
 import { Parallax } from "@/components/site/Parallax";
-import { ProductDiscovery } from "@/components/site/ProductDiscovery";
+import { QualityPromise } from "@/components/site/QualityPromise";
+import { VisionMissionValues } from "@/components/site/VisionMissionValues";
+import { RecipesPreview } from "@/components/site/RecipesPreview";
+import { ContactPreview } from "@/components/site/ContactPreview";
 import { BrandValues } from "@/components/site/BrandValues";
 import { CompanyStory } from "@/components/site/CompanyStory";
 import { JourneyTimeline } from "@/components/site/JourneyTimeline";
@@ -11,17 +15,8 @@ import { Testimonials } from "@/components/site/Testimonials";
 import { Button } from "@/components/ui/button";
 import { BUSINESS, CONTACT } from "@/lib/business";
 import { PHOTO } from "@/assets/company";
-import { productsQuery } from "@/lib/catalogue";
 
 export const Route = createFileRoute("/")({
-  loader: async ({ context }) => {
-    try {
-      const catalogue = await context.queryClient.ensureQueryData(productsQuery({ pageSize: 60 }));
-      return { discoveryProducts: catalogue.items, catalogueUnavailable: false };
-    } catch {
-      return { discoveryProducts: [], catalogueUnavailable: true };
-    }
-  },
   head: () => ({
     meta: [
       { title: "Plants & Pure — Quality spices, herbs and oils from Accra, Ghana" },
@@ -65,13 +60,15 @@ function SectionHead({ title, kicker, action }: { title: string; kicker?: string
 }
 
 function Home() {
-  const { discoveryProducts, catalogueUnavailable } = Route.useLoaderData();
   return (
-    <div className="pp-home-stage">
-      <Hero />
-
-      <div id="discover-range" className="pp-scroll-over scroll-mt-[4.5rem] lg:navdock:scroll-mt-0">
-        <ProductDiscovery products={discoveryProducts} catalogueUnavailable={catalogueUnavailable} />
+    <>
+      {/* The ONLY stacked area on the page: the hero stays put and the section after it slides up over it. */}
+      <StackedSections>
+        <Hero />
+        <div id="discover-range" tabIndex={-1} className="scroll-mt-[4.5rem] outline-none lg:navdock:scroll-mt-0">
+          <QualityPromise />
+        </div>
+      </StackedSections>
 
       {/* Pouches & bottles */}
       <section className="container-page pt-20 sm:pt-28">
@@ -81,8 +78,8 @@ function Home() {
               <Parallax speed={0.04}>
                 <img src={PHOTO.pouchesStudio} alt="Plants & Pure spice pouches and a wooden scoop of herbs in a studio" width={1080} height={720} loading="lazy" decoding="async" className="aspect-[4/3] w-full rounded-[2rem] object-cover shadow-lift" />
               </Parallax>
-              <Parallax speed={-0.07} className="absolute -bottom-8 -right-3 w-[42%] sm:-right-6">
-                <img src={PHOTO.pouchesScoop} alt="Plants & Pure spice pouches with a wooden scoop and whole cloves" width={1080} height={720} loading="lazy" decoding="async" className="aspect-[4/3] w-full rounded-[1.25rem] object-cover ring-[6px] ring-background shadow-lift" />
+              <Parallax speed={-0.07} className="absolute -bottom-8 -right-3 w-[58%] sm:-right-6 sm:w-[48%] lg:w-[46%]">
+                <img src={PHOTO.shakerBottles} alt="Plants & Pure spice shaker bottles in a row on a black background" width={887} height={499} loading="lazy" decoding="async" className="aspect-video w-full rounded-[1.25rem] bg-black object-cover object-[50%_59%] border border-white/80 shadow-[0_6px_18px_-8px_rgb(0_0_0/0.35)]" />
               </Parallax>
             </div>
           </Reveal>
@@ -110,6 +107,19 @@ function Home() {
           </Reveal>
         </div>
       </section>
+
+      {/* Vision, mission and values */}
+      <section id="vision-mission-values" aria-labelledby="vmv-heading" className="container-page pt-24 sm:pt-32">
+        <Reveal className="max-w-3xl">
+          <p className="type-label text-brand">Who we are</p>
+          <h2 id="vmv-heading" className="type-section mt-4 text-heading">Where we are going, and what we stand for.</h2>
+        </Reveal>
+        <div className="mt-10 sm:mt-12">
+          <VisionMissionValues />
+        </div>
+      </section>
+
+      <RecipesPreview />
 
       {/* Values — EATHI */}
       <section className="container-page pt-24 sm:pt-32">
@@ -160,6 +170,8 @@ function Home() {
         </Reveal>
       </section>
 
+      <ContactPreview />
+
       {/* Closing banner */}
       <section className="container-page pt-24 sm:pt-32">
         <div className="grid items-center gap-10 lg:grid-cols-12">
@@ -182,7 +194,6 @@ function Home() {
           </Reveal>
         </div>
       </section>
-      </div>
-    </div>
+    </>
   );
 }

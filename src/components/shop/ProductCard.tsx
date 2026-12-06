@@ -63,7 +63,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
           disabled={soldOut}
           onClick={() => add(product, 1)}
           aria-label={soldOut ? `${product.title} is sold out` : `Add ${product.title} to cart`}
-          className="absolute bottom-3 right-3 z-20 inline-flex h-11 items-center justify-center gap-0 overflow-hidden rounded-full bg-pepper px-3 text-pepper-foreground shadow-lift transition-[gap,padding,transform,background-color] duration-500 ease-[var(--ease-settle)] hover:bg-pepper-hover active:scale-95 disabled:bg-surface disabled:text-muted-foreground sm:group-hover:gap-2 sm:group-hover:px-4"
+          className="absolute bottom-3 right-3 z-20 inline-flex h-11 items-center justify-center gap-0 overflow-hidden rounded-full bg-btn-red px-3 text-white shadow-lift transition-[gap,padding,transform,background-color] duration-500 ease-[var(--ease-settle)] hover:bg-btn-red-hover active:scale-95 disabled:bg-surface disabled:text-muted-foreground sm:group-hover:gap-2 sm:group-hover:px-4"
         >
           <ShoppingCart className="h-4 w-4 shrink-0" />
           <span aria-hidden="true" className="type-button max-w-0 overflow-hidden whitespace-nowrap transition-[max-width] duration-500 ease-[var(--ease-settle)] sm:group-hover:max-w-[4rem]">{soldOut ? "" : "Add"}</span>

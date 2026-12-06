@@ -1,0 +1,148 @@
+/* Banner carousel hero. Each screen band shows a picture recomposed for its shape and the
+ * frame takes (almost) that shape, so nothing printed on the banners is cropped.
+ *
+ *   < 720px   portrait art, frame = 100svh below the header      (phones)
+ *   720-1023  4:3 art, frame height follows the art ratio         (tablets, phones held sideways)
+ *   >= 1024   landscape art, frame = 100svh (clamped to the art)  (desktops)
+ *
+ * Source swapping lives in Hero.tsx (<picture>); these breakpoints must match it. */
+.pp-hero-carousel {
+  --hero-header: 4.5rem;
+  --hero-inset: clamp(0.5rem, 1.6vw, 1.25rem);
+  --hero-ratio: 0.5;
+  position: relative;
+  padding-top: var(--hero-header);
+  background-color: var(--background);
+}
+.pp-hero-carousel-frame {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  /* Phones: the viewport below the header, never squatter/taller than the portrait art tolerates. */
+  height: clamp(calc(100vw * 1.5), calc(100svh - var(--hero-header)), calc(100vw * 2.1));
+  background-color: var(--muted);
+}
+@media (min-width: 640px) {
+  .pp-hero-carousel { --hero-ratio: 0.72; }
+  .pp-hero-carousel-frame {
+    height: clamp(calc(100vw * 1.1), calc(100svh - var(--hero-header)), calc(100vw * 1.5));
+  }
+}
+/* Tablets, and phones held sideways: the art is 4:3 and the frame follows it. */
+@media (min-width: 720px), (orientation: landscape) and (max-width: 719px) {
+  .pp-hero-carousel-frame { height: auto; aspect-ratio: 4 / 3; }
+}
+/* Desktops: 100svh, clamped between 90% and 120% of the art's natural height so a very wide
+ * or very tall window never over-crops it. In "top bar" nav mode the header offset stays;
+ * in dock mode there is no header bar, so the art starts at the very top. */
+@media (min-width: 1024px) {
+  .pp-hero-carousel { --hero-ratio: 1.5006; }
+  .pp-hero-carousel-frame {
+    aspect-ratio: auto;
+    height: clamp(
+      calc(100vw / (var(--hero-ratio) * 1.2)),
+      calc(100svh - var(--hero-header)),
+      calc(100vw / (var(--hero-ratio) * 0.9))
+    );
+  }
+  html:not([data-nav="top"]) .pp-hero-carousel { --hero-header: 0rem; }
+}
+@media (min-width: 1280px) { .pp-hero-carousel { --hero-ratio: 1.7003; } }
+@media (min-width: 1530px) { .pp-hero-carousel { --hero-ratio: 1.8501; } }
+
+.pp-hero-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  /* The outgoing slide stays solid underneath until the new one has fully faded in. */
+  transition:
+    opacity 0s linear 1100ms,
+    visibility 0s linear 1100ms;
+}
+.pp-hero-slide.is-active {
+  opacity: 1;
+  visibility: visible;
+  z-index: 1;
+  transition:
+    opacity 1100ms var(--ease-settle),
+    visibility 0s;
+}
+.pp-hero-slide picture,
+.pp-hero-slide img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pp-hero-slide img {
+  object-fit: cover;
+  object-position: center;
+  user-select: none;
+}
+
+/* Counter + arrows, bottom right. The only text on the hero, and it is not part of the art. */
+.pp-hero-controls {
+  position: absolute;
+  z-index: 3;
+  right: var(--hero-inset);
+  bottom: var(--hero-inset);
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.1875rem;
+  border-radius: 999px;
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--background) 78%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 24px -10px color-mix(in oklab, var(--foreground) 35%, transparent);
+}
+.pp-hero-count {
+  min-width: 3.1rem;
+  text-align: center;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+.pp-hero-btn,
+.pp-hero-scroll {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--foreground);
+  transition: background-color 200ms ease, transform 200ms var(--ease-settle);
+}
+.pp-hero-btn { width: 1.75rem; height: 1.75rem; }
+.pp-hero-btn:hover { background: color-mix(in oklab, var(--foreground) 10%, transparent); }
+.pp-hero-btn:active { transform: scale(0.92); }
+
+/* Label-less scroll cue, bottom centre. */
+.pp-hero-scroll {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: var(--hero-inset);
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-left: -1.25rem;
+  background: color-mix(in oklab, var(--background) 78%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 24px -10px color-mix(in oklab, var(--foreground) 35%, transparent);
+}
+.pp-hero-scroll svg { animation: pp-hero-bob 2.4s ease-in-out infinite; }
+.pp-hero-scroll:hover { transform: translateY(2px); }
+@keyframes pp-hero-bob { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(3px); } }
+
+.pp-hero-btn:focus-visible,
+.pp-hero-scroll:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-hero-slide, .pp-hero-slide.is-active, .pp-hero-btn, .pp-hero-scroll { transition: none; }
+  .pp-hero-scroll svg { animation: none; }
+}

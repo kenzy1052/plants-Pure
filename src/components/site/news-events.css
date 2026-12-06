@@ -1,0 +1,51 @@
+/* News & Events: alternating image/text stories, hamper carousel, video frame. */
+.pp-news-stage { position: relative; }
+.pp-news-viewport { overflow: hidden; padding-bottom: 2.5rem; background: var(--surface-subtle); outline-offset: 4px; }
+.pp-news-viewport:focus-visible { outline: 2px solid var(--brand-red); }
+.pp-news-track { display: flex; touch-action: pan-y pinch-zoom; }
+/* Each slide is the whole photograph, contained and never cropped or stretched. The frame height is
+   capped so the portrait photos do not tower over the page, most of all on phones. */
+.pp-news-slide { flex: 0 0 100%; min-width: 0; display: flex; align-items: center; justify-content: center; height: min(86vw, 28rem); }
+@media (min-width: 640px) { .pp-news-slide { height: clamp(24rem, 58vh, 31rem); } }
+.pp-news-slide img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; user-select: none; }
+
+/* Controls sit on the photograph: small round arrows at the sides, dots in a strip below the photo (inside the frame, so nothing of the photograph is covered). */
+.pp-news-arrow {
+  position: absolute; top: calc(50% - 1.25rem); z-index: 2; display: inline-flex; width: 2.5rem; height: 2.5rem; transform: translateY(-50%);
+  align-items: center; justify-content: center; border-radius: 9999px; border: 0; cursor: pointer;
+  background: color-mix(in oklab, #000 45%, transparent); color: #fff; backdrop-filter: blur(4px);
+  transition: background-color 200ms var(--ease-standard);
+}
+.pp-news-arrow svg { width: 1.125rem; height: 1.125rem; }
+.pp-news-arrow:hover { background: var(--btn-red); }
+.pp-news-arrow:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.pp-news-arrow-prev { left: 0.625rem; }
+.pp-news-arrow-next { right: 0.625rem; }
+
+.pp-news-dots {
+  position: absolute; left: 50%; bottom: 0.4rem; z-index: 2; display: flex; gap: 0; transform: translateX(-50%);
+  padding: 0 0.35rem; border-radius: 9999px; background: color-mix(in oklab, #000 55%, transparent);
+}
+/* 28px tap target around a small dot */
+.pp-news-dot { position: relative; width: 1.75rem; height: 1.75rem; background: none; border: 0; cursor: pointer; }
+.pp-news-dot::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: 0.5rem; height: 0.5rem; transform: translate(-50%, -50%); border-radius: 9999px; background: rgb(255 255 255 / 0.55); transition: background-color 200ms var(--ease-standard), transform 200ms var(--ease-standard); }
+.pp-news-dot:hover::after { background: #fff; }
+.pp-news-dot[aria-current="true"]::after { background: #fff; transform: translate(-50%, -50%) scale(1.4); }
+.pp-news-dot:focus-visible { outline: 2px solid #fff; outline-offset: -3px; border-radius: 9999px; }
+
+.pp-news-caption { margin-top: 1rem; }
+.pp-news-caption-text { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; animation: pp-news-fade 360ms var(--ease-settle) both; }
+.pp-news-price { color: var(--brand-red); }
+
+.pp-news-video { position: relative; overflow: hidden; aspect-ratio: 1 / 1; background: var(--surface-subtle); }
+.pp-news-video video, .pp-news-video > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pp-news-video-placeholder > img { filter: brightness(0.55); }
+.pp-news-video-cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; padding: 1.5rem; text-align: center; color: #fff; }
+.pp-news-play { display: inline-flex; align-items: center; justify-content: center; width: 4.5rem; height: 4.5rem; border: 1px solid #fff; border-radius: 9999px; }
+.pp-news-play svg { width: 1.5rem; height: 1.5rem; margin-left: 0.2rem; }
+
+@keyframes pp-news-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .pp-news-caption-text { animation: none; }
+  .pp-news-arrow, .pp-news-dot::after { transition: none; }
+}

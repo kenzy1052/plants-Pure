@@ -65,7 +65,7 @@ export function MobileDock({
       aria-hidden={!open}
       data-open={open}
       className={cn(
-        "pp-mdock fixed right-[var(--spacing-gutter)] top-[calc(4.5rem+0.5rem)] z-[60] w-[4.75rem] lg:hidden",
+        "pp-mdock fixed left-[var(--spacing-gutter)] top-[calc(4.5rem+0.5rem)] z-[60] w-[4.75rem] lg:hidden",
         !open && "pointer-events-none",
       )}
     >

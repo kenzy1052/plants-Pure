@@ -14,6 +14,9 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as NewsEventsRouteImport } from './routes/news-events'
+import { Route as OperationsRouteImport } from './routes/operations'
+import { Route as RecipesRouteImport } from './routes/recipes'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TestimonialsRouteImport } from './routes/testimonials'
@@ -27,6 +30,7 @@ import { Route as AuthSignUpRouteImport } from './routes/auth.sign-up'
 import { Route as CheckoutIndexRouteImport } from './routes/checkout.index'
 import { Route as CheckoutCallbackRouteImport } from './routes/checkout.callback'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
+import { Route as RecipesSlugRouteImport } from './routes/recipes_.$slug'
 import { Route as ApiPublicWebhooksPaystackRouteImport } from './routes/api/public/webhooks/paystack'
 
 const IndexRoute = IndexRouteImport.update({
@@ -52,6 +56,21 @@ const AdminRoute = AdminRouteImport.update({
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewsEventsRoute = NewsEventsRouteImport.update({
+  id: '/news-events',
+  path: '/news-events',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OperationsRoute = OperationsRouteImport.update({
+  id: '/operations',
+  path: '/operations',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecipesRoute = RecipesRouteImport.update({
+  id: '/recipes',
+  path: '/recipes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ShopRoute = ShopRouteImport.update({
@@ -119,6 +138,11 @@ const ProductSlugRoute = ProductSlugRouteImport.update({
   path: '/product/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RecipesSlugRoute = RecipesSlugRouteImport.update({
+  id: '/recipes_/$slug',
+  path: '/recipes/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicWebhooksPaystackRoute =
   ApiPublicWebhooksPaystackRouteImport.update({
     id: '/api/public/webhooks/paystack',
@@ -132,6 +156,9 @@ export interface FileRoutesByFullPath {
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
   '/contact': typeof ContactRoute
+  '/news-events': typeof NewsEventsRoute
+  '/operations': typeof OperationsRoute
+  '/recipes': typeof RecipesRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/testimonials': typeof TestimonialsRoute
@@ -144,6 +171,7 @@ export interface FileRoutesByFullPath {
   '/auth/sign-up': typeof AuthSignUpRoute
   '/checkout/callback': typeof CheckoutCallbackRoute
   '/product/$slug': typeof ProductSlugRoute
+  '/recipes/$slug': typeof RecipesSlugRoute
   '/checkout/': typeof CheckoutIndexRoute
   '/api/public/webhooks/paystack': typeof ApiPublicWebhooksPaystackRoute
 }
@@ -153,6 +181,9 @@ export interface FileRoutesByTo {
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
   '/contact': typeof ContactRoute
+  '/news-events': typeof NewsEventsRoute
+  '/operations': typeof OperationsRoute
+  '/recipes': typeof RecipesRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/testimonials': typeof TestimonialsRoute
@@ -165,6 +196,7 @@ export interface FileRoutesByTo {
   '/auth/sign-up': typeof AuthSignUpRoute
   '/checkout/callback': typeof CheckoutCallbackRoute
   '/product/$slug': typeof ProductSlugRoute
+  '/recipes/$slug': typeof RecipesSlugRoute
   '/checkout': typeof CheckoutIndexRoute
   '/api/public/webhooks/paystack': typeof ApiPublicWebhooksPaystackRoute
 }
@@ -175,6 +207,9 @@ export interface FileRoutesById {
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
   '/contact': typeof ContactRoute
+  '/news-events': typeof NewsEventsRoute
+  '/operations': typeof OperationsRoute
+  '/recipes': typeof RecipesRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/testimonials': typeof TestimonialsRoute
@@ -187,6 +222,7 @@ export interface FileRoutesById {
   '/auth/sign-up': typeof AuthSignUpRoute
   '/checkout/callback': typeof CheckoutCallbackRoute
   '/product/$slug': typeof ProductSlugRoute
+  '/recipes_/$slug': typeof RecipesSlugRoute
   '/checkout/': typeof CheckoutIndexRoute
   '/api/public/webhooks/paystack': typeof ApiPublicWebhooksPaystackRoute
 }
@@ -198,6 +234,9 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/contact'
+    | '/news-events'
+    | '/operations'
+    | '/recipes'
     | '/shop'
     | '/sitemap.xml'
     | '/testimonials'
@@ -210,6 +249,7 @@ export interface FileRouteTypes {
     | '/auth/sign-up'
     | '/checkout/callback'
     | '/product/$slug'
+    | '/recipes/$slug'
     | '/checkout/'
     | '/api/public/webhooks/paystack'
   fileRoutesByTo: FileRoutesByTo
@@ -219,6 +259,9 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/contact'
+    | '/news-events'
+    | '/operations'
+    | '/recipes'
     | '/shop'
     | '/sitemap.xml'
     | '/testimonials'
@@ -231,6 +274,7 @@ export interface FileRouteTypes {
     | '/auth/sign-up'
     | '/checkout/callback'
     | '/product/$slug'
+    | '/recipes/$slug'
     | '/checkout'
     | '/api/public/webhooks/paystack'
   id:
@@ -240,6 +284,9 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/contact'
+    | '/news-events'
+    | '/operations'
+    | '/recipes'
     | '/shop'
     | '/sitemap.xml'
     | '/testimonials'
@@ -252,6 +299,7 @@ export interface FileRouteTypes {
     | '/auth/sign-up'
     | '/checkout/callback'
     | '/product/$slug'
+    | '/recipes_/$slug'
     | '/checkout/'
     | '/api/public/webhooks/paystack'
   fileRoutesById: FileRoutesById
@@ -262,6 +310,9 @@ export interface RootRouteChildren {
   AccountRoute: typeof AccountRoute
   AdminRoute: typeof AdminRoute
   ContactRoute: typeof ContactRoute
+  NewsEventsRoute: typeof NewsEventsRoute
+  OperationsRoute: typeof OperationsRoute
+  RecipesRoute: typeof RecipesRoute
   ShopRoute: typeof ShopRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TestimonialsRoute: typeof TestimonialsRoute
@@ -274,6 +325,7 @@ export interface RootRouteChildren {
   AuthSignUpRoute: typeof AuthSignUpRoute
   CheckoutCallbackRoute: typeof CheckoutCallbackRoute
   ProductSlugRoute: typeof ProductSlugRoute
+  RecipesSlugRoute: typeof RecipesSlugRoute
   CheckoutIndexRoute: typeof CheckoutIndexRoute
   ApiPublicWebhooksPaystackRoute: typeof ApiPublicWebhooksPaystackRoute
 }
@@ -313,6 +365,27 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/news-events': {
+      id: '/news-events'
+      path: '/news-events'
+      fullPath: '/news-events'
+      preLoaderRoute: typeof NewsEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/operations': {
+      id: '/operations'
+      path: '/operations'
+      fullPath: '/operations'
+      preLoaderRoute: typeof OperationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/recipes': {
+      id: '/recipes'
+      path: '/recipes'
+      fullPath: '/recipes'
+      preLoaderRoute: typeof RecipesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/shop': {
@@ -406,6 +479,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/recipes_/$slug': {
+      id: '/recipes_/$slug'
+      path: '/recipes/$slug'
+      fullPath: '/recipes/$slug'
+      preLoaderRoute: typeof RecipesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/webhooks/paystack': {
       id: '/api/public/webhooks/paystack'
       path: '/api/public/webhooks/paystack'
@@ -422,6 +502,9 @@ const rootRouteChildren: RootRouteChildren = {
   AccountRoute: AccountRoute,
   AdminRoute: AdminRoute,
   ContactRoute: ContactRoute,
+  NewsEventsRoute: NewsEventsRoute,
+  OperationsRoute: OperationsRoute,
+  RecipesRoute: RecipesRoute,
   ShopRoute: ShopRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TestimonialsRoute: TestimonialsRoute,
@@ -434,6 +517,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthSignUpRoute: AuthSignUpRoute,
   CheckoutCallbackRoute: CheckoutCallbackRoute,
   ProductSlugRoute: ProductSlugRoute,
+  RecipesSlugRoute: RecipesSlugRoute,
   CheckoutIndexRoute: CheckoutIndexRoute,
   ApiPublicWebhooksPaystackRoute: ApiPublicWebhooksPaystackRoute,
 }

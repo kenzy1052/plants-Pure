@@ -1,0 +1,59 @@
+/* Recipes collection page: category tabs (shared .pp-recipe-tab) above a responsive recipe grid. */
+.pp-rc-tabs { border-bottom: 1px solid var(--border); }
+.pp-rc-tabs .pp-recipe-tab { margin-bottom: -1px; }
+/* Auto margins on the ends centre the row when it fits and let it scroll from the first tab when it does not. */
+.pp-rc-tabs { justify-content: flex-start; }
+.pp-rc-tabs > :first-child { margin-left: auto; }
+.pp-rc-tabs > :last-child { margin-right: auto; }
+
+.pp-rc-grid {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  gap: clamp(2rem, 4vw, 3.25rem) clamp(1.25rem, 2.4vw, 2.5rem);
+  margin: 0; padding: 0; list-style: none;
+  animation: pp-rc-in 480ms var(--ease-settle) both;
+}
+@media (min-width: 640px) { .pp-rc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .pp-rc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.pp-rc-card { display: block; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.pp-rc-card:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 4px; }
+
+/* One image proportion for every card, so the grid lines up whatever photograph is supplied. */
+.pp-rc-media { position: relative; display: block; overflow: hidden; aspect-ratio: 4 / 3; background: var(--surface-subtle); }
+.pp-rc-media img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 700ms var(--ease-settle); }
+.pp-rc-card:hover .pp-rc-media img, .pp-rc-card:focus-visible .pp-rc-media img { transform: scale(1.04); }
+
+.pp-rc-overlay {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 1.5rem;
+  background: color-mix(in oklab, var(--btn-red) 82%, transparent); color: #fff;
+  opacity: 0; transition: opacity 320ms var(--ease-standard);
+}
+.pp-rc-card:hover .pp-rc-overlay, .pp-rc-card:focus-visible .pp-rc-overlay { opacity: 1; }
+.pp-rc-more {
+  display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.5rem; border: 1px solid #fff;
+  font-weight: 600; letter-spacing: 0.01em;
+  transform: translateY(8px); transition: transform 320ms var(--ease-settle), background-color 200ms, color 200ms;
+}
+.pp-rc-card:hover .pp-rc-more, .pp-rc-card:focus-visible .pp-rc-more { transform: none; }
+.pp-rc-card:hover .pp-rc-more svg { transform: translateX(3px); }
+.pp-rc-more svg { transition: transform 200ms var(--ease-standard); }
+.pp-rc-card .pp-rc-more:hover { background: #fff; color: var(--btn-red); }
+
+.pp-rc-title { display: block; margin-top: 1.1rem; font-size: clamp(1.35rem, 1.1rem + 0.8vw, 1.75rem); line-height: 1.2; color: var(--heading); transition: color 200ms var(--ease-standard); }
+.pp-rc-card:hover .pp-rc-title, .pp-rc-card:focus-visible .pp-rc-title { color: var(--brand-red); }
+.pp-rc-meta { display: flex; align-items: center; gap: 0.45rem; margin-top: 0.5rem; color: var(--muted-foreground); }
+
+/* Touch screens have no hover: "Show More" stays visible on a gradient at the foot of the image. */
+@media (hover: none) {
+  .pp-rc-overlay { align-items: flex-end; justify-content: flex-start; padding: 3rem 1rem 1rem; opacity: 1; background: linear-gradient(to top, color-mix(in oklab, var(--btn-red) 90%, transparent) 0%, color-mix(in oklab, var(--btn-red) 55%, transparent) 55%, transparent 100%); }
+  .pp-rc-more { transform: none; padding: 0; border: 0; }
+}
+
+.pp-rc-empty { max-width: 34rem; margin-inline: auto; padding-block: 3rem; text-align: center; animation: pp-rc-in 480ms var(--ease-settle) both; }
+.pp-rc-empty .pp-textlink { background: none; border: 0; cursor: pointer; }
+
+@keyframes pp-rc-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .pp-rc-grid, .pp-rc-empty { animation: none; }
+  .pp-rc-media img, .pp-rc-overlay, .pp-rc-more, .pp-rc-more svg, .pp-rc-title { transition: none; }
+}

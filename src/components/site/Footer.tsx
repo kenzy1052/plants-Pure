@@ -116,7 +116,6 @@ export function Footer() {
         </div>
       </div>
 
-      <p aria-hidden="true" className="pp-footer-wordmark">Plants &amp; Pure</p>
 
       <div className="container-page">
         <div className="pp-footer-bottom">

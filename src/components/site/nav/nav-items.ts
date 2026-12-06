@@ -1,20 +1,25 @@
-import { BookOpen, House, MessageCircle, PackageSearch, ShoppingBag, type LucideIcon } from "lucide-react";
+import { BookOpen, ChefHat, Factory, House, MessageCircle, Newspaper, PackageSearch, type LucideIcon } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import { isStaffRole, myProfileQuery } from "@/lib/profile";
 
 export type PrimaryDestination = {
-  to: "/" | "/shop" | "/about" | "/track" | "/contact";
+  to: "/" | "/about" | "/recipes" | "/news-events" | "/operations" | "/track" | "/contact";
   label: string;
   icon: LucideIcon;
   exact?: boolean;
 };
 
-/** The five primary destinations, in reading order. Every navigation mode uses this list. */
+/**
+ * The primary destinations, in reading order. Every navigation mode uses this list.
+ * Shop is deliberately not here: it lives in the fixed "Shop now" button (ShopNowButton).
+ */
 export const PRIMARY_NAV: PrimaryDestination[] = [
   { to: "/", label: "Home", icon: House, exact: true },
-  { to: "/shop", label: "Shop", icon: ShoppingBag },
   { to: "/about", label: "Our Story", icon: BookOpen },
+  { to: "/recipes", label: "Recipes", icon: ChefHat },
+  { to: "/news-events", label: "News & Events", icon: Newspaper },
+  { to: "/operations", label: "Operations", icon: Factory },
   { to: "/track", label: "Track Order", icon: PackageSearch },
   { to: "/contact", label: "Contact", icon: MessageCircle },
 ];
