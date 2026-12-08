@@ -17,32 +17,32 @@ describe("env validation", () => {
   });
 
   it("reports missing variable NAMES, never values", () => {
-    const env = parseServerEnv({ ...TEST_ENV, PAYSTACK_SECRET_KEY: "sk_test_xxxxxxxxxxxx", CLOUDINARY_API_SECRET: "" } as unknown as NodeJS.ProcessEnv);
-    expect(missingFor("paystack", env)).toEqual(["PAYSTACK_SECRET_KEY"]);
+    const env = parseServerEnv({ ...TEST_ENV, HUBTEL_API_KEY: "xxxxxxxxxxxx", CLOUDINARY_API_SECRET: "" } as unknown as NodeJS.ProcessEnv);
+    expect(missingFor("hubtel", env)).toEqual(["HUBTEL_API_KEY"]);
     expect(missingFor("cloudinary", env)).toEqual(["CLOUDINARY_API_SECRET"]);
     const report = formatEnvReport(validateServerEnv(env));
-    expect(report).toContain("PAYSTACK_SECRET_KEY");
+    expect(report).toContain("HUBTEL_API_KEY");
     expect(report).not.toContain(TEST_ENV.SUPABASE_SERVICE_ROLE_KEY);
     expect(report).not.toContain("sk_test_xxxx");
   });
 
   it("requireFeature throws a ConfigError naming only variables", () => {
-    setEnv({ PAYSTACK_SECRET_KEY: undefined });
+    setEnv({ HUBTEL_API_KEY: undefined });
     try {
-      requireFeature("paystack");
+      requireFeature("hubtel");
       throw new Error("should have thrown");
     } catch (e) {
       expect(e).toBeInstanceOf(ConfigError);
-      expect((e as ConfigError).missing).toEqual(["PAYSTACK_SECRET_KEY"]);
+      expect((e as ConfigError).missing).toEqual(["HUBTEL_API_KEY"]);
     }
   });
 
-  it("derives Paystack mode from the key prefix and warns about a test key in production", () => {
-    expect(parseServerEnv({ ...TEST_ENV, PAYSTACK_SECRET_KEY: "sk_live_abcdefgh1234" } as unknown as NodeJS.ProcessEnv).paystack.mode).toBe("live");
+  it("reads the Hubtel mode from HUBTEL_ENV and warns about sandbox mode in production", () => {
+    expect(parseServerEnv({ ...TEST_ENV, HUBTEL_ENV: "production" } as unknown as NodeJS.ProcessEnv).hubtel.mode).toBe("production");
     const prod = parseServerEnv({ ...TEST_ENV, NODE_ENV: "production", EMAIL_MODE: undefined } as unknown as NodeJS.ProcessEnv);
-    expect(prod.paystack.mode).toBe("test");
+    expect(prod.hubtel.mode).toBe("sandbox");
     expect(prod.email.mode).toBe("live"); // production default
-    expect(validateServerEnv(prod).warnings.join(" ")).toMatch(/TEST key/);
+    expect(validateServerEnv(prod).warnings.join(" ")).toMatch(/sandbox/);
   });
 
   it("defaults e-mail to sandbox outside production so real customers are never e-mailed by accident", () => {
@@ -134,7 +134,7 @@ describe("error responses", () => {
     expect(zod.status).toBe(422);
     expect((await zod.json()).error.code).toBe("validation_failed");
 
-    const cfg = errorResponse(new ConfigError("paystack", ["PAYSTACK_SECRET_KEY"]), { route: "t" });
+    const cfg = errorResponse(new ConfigError("hubtel", ["HUBTEL_API_KEY"]), { route: "t" });
     expect(cfg.status).toBe(503);
   });
 });

@@ -170,14 +170,14 @@ describe.skipIf(!hasDb)("checkout and payments (PostgreSQL)", () => {
       expect(p.reused).toBe(false);
     });
 
-    it("reuses a recent open attempt after it has been initialised with Paystack", async () => {
+    it("reuses a recent open attempt after it has been initialised with Hubtel", async () => {
       const o = await createOrder(svc, fx.zoneId, [item(alpha, 1)]);
       const p = await beginPayment(svc, o.order_id);
-      await callAs(() => svc.query("select public.mark_payment_initialized($1,'ac_123','https://checkout.example/pay/ac_123')", [p.reference]));
+      await callAs(() => svc.query("select public.mark_checkout_created($1,'chk_123','https://pay.hubtel.com/chk_123')", [p.reference]));
       const again = await beginPayment(svc, o.order_id);
       expect(again.reused).toBe(true);
       expect(again.reference).toBe(p.reference);
-      expect(again.authorization_url).toBe("https://checkout.example/pay/ac_123");
+      expect(again.authorization_url).toBe("https://pay.hubtel.com/chk_123");
     });
 
     it("blocks a second initialisation while the first is still in flight", async () => {

@@ -23,6 +23,13 @@
 .pp-rc-media img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 700ms var(--ease-settle); }
 .pp-rc-card:hover .pp-rc-media img, .pp-rc-card:focus-visible .pp-rc-media img { transform: scale(1.04); }
 
+/* Neutral stand-in until the recipe's own photograph is added. */
+.pp-rc-placeholder {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem;
+  padding: 1.5rem; text-align: center; color: var(--muted-foreground); border: 1px dashed var(--border);
+}
+.pp-rc-placeholder svg { width: 2.25rem; height: 2.25rem; }
+
 .pp-rc-overlay {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 1.5rem;
   background: color-mix(in oklab, var(--btn-red) 82%, transparent); color: #fff;
@@ -49,11 +56,8 @@
   .pp-rc-more { transform: none; padding: 0; border: 0; }
 }
 
-.pp-rc-empty { max-width: 34rem; margin-inline: auto; padding-block: 3rem; text-align: center; animation: pp-rc-in 480ms var(--ease-settle) both; }
-.pp-rc-empty .pp-textlink { background: none; border: 0; cursor: pointer; }
-
 @keyframes pp-rc-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .pp-rc-grid, .pp-rc-empty { animation: none; }
+  .pp-rc-grid { animation: none; }
   .pp-rc-media img, .pp-rc-overlay, .pp-rc-more, .pp-rc-more svg, .pp-rc-title { transition: none; }
 }

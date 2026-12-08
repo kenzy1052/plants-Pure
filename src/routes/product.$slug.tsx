@@ -241,7 +241,7 @@ function ProductPage() {
             <li className="rounded-3xl bg-container p-4">
               <ShieldCheck className="h-5 w-5 text-olive" />
               <p className="type-small mt-3 font-semibold text-foreground">Secure payment</p>
-              <p className="type-small mt-0.5 text-muted-foreground">In GHS through Paystack</p>
+              <p className="type-small mt-0.5 text-muted-foreground">In GHS through Hubtel</p>
             </li>
           </ul>
 

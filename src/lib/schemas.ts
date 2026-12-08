@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { REFERENCE_PATTERN } from "./payment-state";
 
 /** Shared by forms (client) and server functions: the same rules on both sides. */
 const text = (min: number, max: number) => z.string().trim().min(min).max(max);
@@ -17,7 +18,10 @@ export const checkoutSchema = z.object({
 });
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 
-export const referenceSchema = z.object({ reference: z.string().trim().regex(/^PP-\d{1,10}-[0-9a-f]{12}$/, "Invalid reference") });
+export const referenceSchema = z.object({ reference: z.string().trim().regex(REFERENCE_PATTERN, "Invalid reference") });
+
+/** `hint` records HOW the customer arrived at the payment page ("cancelled" = Hubtel's cancel link). It is only ever a hint. */
+export const paymentStatusSchema = referenceSchema.extend({ hint: z.enum(["cancelled", "returned"]).optional() });
 
 const oneLine = (min: number, max: number) =>
   z

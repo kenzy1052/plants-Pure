@@ -45,7 +45,7 @@ export const GET = route("health", async (req: Request) => {
           latencyMs: Date.now() - started,
           database,
           integrations: Object.fromEntries(FEATURES.map((f) => [f, missingFor(f, env).length === 0])),
-          paystackMode: env.paystack.mode ?? null,
+          hubtelMode: env.hubtel.mode ?? null,
           emailMode: env.email.mode,
         }
       : {}),

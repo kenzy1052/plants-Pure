@@ -17,7 +17,7 @@ describe("delivery fee (mirrors create_checkout_order)", () => {
   });
 });
 
-describe("Paystack amounts", () => {
+describe("Money amounts", () => {
   it("converts cedis to pesewas exactly", () => {
     expect(toMinorUnits("200.00")).toBe(20000);
     expect(toMinorUnits(12.5)).toBe(1250);

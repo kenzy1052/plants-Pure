@@ -4,7 +4,7 @@
  * - Keys that look sensitive are replaced with "[redacted]" (tokens, passwords,
  *   authorization, api keys, cookies, signatures, access codes…).
  * - Keys that hold personal data (email, phone, name, address) are masked.
- * - Secret-shaped substrings inside any string (Paystack keys, Bearer tokens,
+ * - Secret-shaped substrings inside any string (payment-provider keys, Bearer tokens,
  *   JWTs, Resend keys) are scrubbed.
  * One JSON object per line: easy to search in Vercel / any log drain.
  */

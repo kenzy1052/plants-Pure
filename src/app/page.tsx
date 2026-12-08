@@ -230,7 +230,7 @@ export default async function HomePage() {
               {[
                 ["Choose", "Add products to your cart. Prices are in Ghana cedis (GH₵) and are checked again by our server when you pay."],
                 ["Delivery", "Delivery options and fees are shown at checkout, before you pay. Nothing is added afterwards."],
-                ["Pay securely", "You pay on Paystack’s own page. We never see or store your card or mobile-money details."],
+                ["Pay securely", "You pay on Hubtel’s own secure page. We never see or store your card or mobile-money details."],
               ].map(([t, d], i) => (
                 <li key={t}>
                   <p className="numeral eyebrow text-text-muted">{String(i + 1).padStart(2, "0")}</p>

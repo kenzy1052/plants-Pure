@@ -1,13 +1,11 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { SUPABASE_URL } from "../supabase-config";
-import { sendOrderConfirmationIfNeeded } from "./email.server";
 import { parseTrackingCode, trackingCode } from "../tracking";
 
 /**
- * Server-only payment logic, ported from the original project (lib/paystack.ts,
- * lib/payments/service.ts, lib/payments/status.ts). The database state machine
- * (create_checkout_order, begin_payment_attempt, apply_payment_result, …) is unchanged.
+ * Server-only helpers shared by checkout, tracking and the payment lifecycle.
+ * The payment provider (Hubtel) lives in hubtel.server.ts and payment-lifecycle.server.ts; the database state
+ * machine (create_checkout_order, begin_payment_attempt, apply_payment_result, …) lives in Postgres.
  */
 
 export class PublicError extends Error {
@@ -23,91 +21,6 @@ export function getAdminClient(): SupabaseClient {
   return createClient(process.env["SUPABASE_URL"] || SUPABASE_URL, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-}
-
-function paystackKey(): string {
-  const key = process.env["PAYSTACK_SECRET_KEY"];
-  if (!key) throw new PublicError("Payments are not available right now. Please try again shortly.", "not_configured");
-  return key;
-}
-
-async function paystack<T>(path: string, init: { method?: string; json?: unknown } = {}): Promise<T> {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 15_000);
-  try {
-    const res = await fetch(`https://api.paystack.co${path}`, {
-      method: init.method ?? "GET",
-      headers: { Authorization: `Bearer ${paystackKey()}`, "Content-Type": "application/json" },
-      body: init.json === undefined ? undefined : JSON.stringify(init.json),
-      signal: ctrl.signal,
-    });
-    const body = (await res.json().catch(() => null)) as { status?: boolean; message?: string; data?: T } | null;
-    if (!res.ok || !body?.status || body.data === undefined) {
-      console.warn("paystack.api_error", { path: path.split("?")[0], status: res.status, message: body?.message });
-      throw new PublicError("The payment provider could not process the request. Please try again.", "upstream");
-    }
-    return body.data;
-  } catch (err) {
-    if (err instanceof Error && err.name === "AbortError") {
-      throw new PublicError("The payment provider took too long to respond. Please try again.", "upstream");
-    }
-    throw err;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-export function verifyPaystackSignature(rawBody: string, signature: string | null): boolean {
-  const key = process.env["PAYSTACK_SECRET_KEY"];
-  if (!key || !signature) return false;
-  const expected = createHmac("sha512", key).update(rawBody, "utf8").digest();
-  let given: Buffer;
-  try {
-    given = Buffer.from(signature.trim().toLowerCase(), "hex");
-  } catch {
-    return false;
-  }
-  return given.length === expected.length && timingSafeEqual(given, expected);
-}
-
-export function initializePaystackTransaction(input: { email: string; amountMinor: number; reference: string; callbackUrl: string; metadata?: Record<string, string | number> }) {
-  if (!Number.isInteger(input.amountMinor) || input.amountMinor <= 0) throw new RangeError("amountMinor must be a positive integer");
-  return paystack<{ authorization_url: string; access_code: string; reference: string }>("/transaction/initialize", {
-    method: "POST",
-    json: { email: input.email, amount: input.amountMinor, currency: "GHS", reference: input.reference, callback_url: input.callbackUrl, metadata: input.metadata },
-  });
-}
-
-type VerifyData = { id: number; status: string; reference: string; amount: number; currency: string; channel?: string | null; gateway_response?: string | null; paid_at?: string | null };
-
-/** Server-to-server truth: the ONLY thing allowed to mark an order as paid. */
-export async function verifyAndApplyPayment(reference: string): Promise<{ outcome: string; transitioned: boolean; order_id?: string }> {
-  const verified = await paystack<VerifyData>(`/transaction/verify/${encodeURIComponent(reference)}`);
-  if (verified.reference !== reference) {
-    console.error("payments.reference_mismatch", { reference });
-    return { outcome: "reference_mismatch", transitioned: false };
-  }
-  const admin = getAdminClient();
-  const { data, error } = await admin.rpc("apply_payment_result", {
-    p_reference: reference,
-    p_provider_status: verified.status,
-    p_paid_amount_minor: verified.amount,
-    p_currency: verified.currency,
-    p_provider_txn_id: String(verified.id),
-    p_channel: verified.channel ?? null,
-    p_gateway_response: verified.gateway_response ?? null,
-    p_paid_at: verified.paid_at ?? null,
-  });
-  if (error) throw error;
-  const result = data as { outcome: string; transitioned: boolean; order_id?: string };
-  if (result.transitioned && result.outcome === "paid" && result.order_id) {
-    try {
-      await sendOrderConfirmationIfNeeded(admin, result.order_id);
-    } catch (err) {
-      console.error("email.order_confirmation_failed", { orderId: result.order_id, err: String(err) });
-    }
-  }
-  return result;
 }
 
 export function mapCheckoutDbError(error: { message?: string; details?: string | null } | null | undefined): PublicError {
@@ -131,58 +44,6 @@ export function mapCheckoutDbError(error: { message?: string; details?: string |
     default:
       return new PublicError("Something went wrong setting up your payment. Please try again.", "upstream");
   }
-}
-
-export type PublicPaymentStatus = {
-  reference: string;
-  orderNumber: number;
-  state: "paid" | "pending" | "failed" | "cancelled" | "needs_review";
-  amount: number;
-  currency: string;
-  trackingCode: string | null;
-};
-
-const OPEN = new Set(["initiated", "pending"]);
-function toState(paymentStatus: string, orderStatus: string): PublicPaymentStatus["state"] {
-  if (paymentStatus === "success" && orderStatus === "paid") return "paid";
-  if (paymentStatus === "refunded") return "paid";
-  if (paymentStatus === "review") return "needs_review";
-  if (paymentStatus === "failed") return "failed";
-  if (paymentStatus === "abandoned" || paymentStatus === "cancelled") return "cancelled";
-  return "pending";
-}
-
-export async function getPaymentStatus(reference: string): Promise<PublicPaymentStatus | null> {
-  const admin = getAdminClient();
-  const read = async () => {
-    const { data, error } = await admin
-      .from("payments")
-      .select("reference, status, orders(order_number, public_id, payment_status, total_amount, currency)")
-      .eq("reference", reference)
-      .maybeSingle();
-    if (error) throw error;
-    return data as { reference: string; status: string; orders: unknown } | null;
-  };
-  let row = await read();
-  if (!row) return null;
-  if (OPEN.has(row.status)) {
-    try {
-      await verifyAndApplyPayment(reference);
-      row = (await read()) ?? row;
-    } catch (err) {
-      console.warn("payments.status_verify_failed", { reference, err: String(err) });
-    }
-  }
-  const order = (Array.isArray(row.orders) ? row.orders[0] : row.orders) as { order_number: number; public_id: string; payment_status: string; total_amount: number | string; currency: string };
-  const state = toState(row.status, order.payment_status);
-  return {
-    reference: row.reference,
-    orderNumber: order.order_number,
-    state,
-    amount: Number(order.total_amount),
-    currency: order.currency,
-    trackingCode: state === "paid" || state === "needs_review" ? trackingCode(order.order_number, order.public_id) : null,
-  };
 }
 
 export type TrackedOrder = {

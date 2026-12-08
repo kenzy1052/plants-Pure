@@ -14,7 +14,7 @@
 
 ## Commerce experience
 
-- Keep the existing catalogue/API, Supabase, cart, auth, checkout, Paystack and environment-variable boundaries unchanged.
+- Keep the existing catalogue/API, Supabase, cart, auth, checkout, payment (Hubtel) and environment-variable boundaries unchanged.
 - Make the homepage storefront lead naturally into the existing shop and product detail routes.
 - Continue supporting live product data, search, filtering, add-to-cart, cart drawer, checkout and order tracking.
 

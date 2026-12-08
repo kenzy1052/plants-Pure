@@ -63,3 +63,15 @@ Delete: src/components/site/ScrollProgress.tsx, src/assets/hero-still-life-light
 - src/routeTree.gen.ts: route added (regenerates itself on `vite dev` / `vite build`). src/routes/sitemap[.]xml.ts: five recipe URLs added.
 - src/assets/recipes/ and src/assets/operations/ (NEW, README only): where the supplied photographs go.
 - src/test/operations.test.tsx, src/test/recipes.test.ts (NEW). AGENTS.md updated.
+
+
+# Update 8: recipe section (11 recipes in 3 categories)
+
+- src/lib/recipes.ts: rewritten. Salads (6), Main Course (2: Ghanaian Waakye, Ghanaian Jollof Rice), Smoothies & Desserts (3). Replaces the five earlier Starters & Salads recipes. Adds `PRODUCT_NAMES` (full "Plants & Pure ..." names), an optional per-recipe `callouts` field (unused) and free-text times.
+- src/components/site/RecipeDetail.tsx + recipe-detail.css: numbered Preparation steps, callouts above the ingredients, optional cooking/chilling/servings, previous/next within the recipe's own category.
+- src/components/site/RecipesCollection.tsx + recipes-collection.css: tabs Salads / Main Course / Smoothies & Desserts; neutral placeholder card while a photo is missing (the old temporary site photos are gone).
+- src/components/site/RecipesPreview.tsx + home-sections.css: homepage recipe row shows the same 11 recipes; the invented Main Course and Dessert tiles are removed.
+- src/routes/recipes.tsx: description text. src/assets/recipes/README.md: the 11 photo file names.
+- src/test/recipes.test.ts: rewritten (counts, titles, image names, full product names, waakye substitution note, jollof sequence, routing). AGENTS.md updated.
+- Main Course revision: no video or "suggested" wording; waakye lists Plants & Pure Sorghum/Waakye Leaves Powder in place of the leaves; the jollof is "Ghanaian Jollof Rice" (slug ghanaian-jollof-rice, photo file still peri-peri-jollof-rice.webp) and uses Plants & Pure Garlic Powder, Chilli Powder and All Spice Blend with the stock cube, chopped red onions, and fuller steps.
+- Photos still to add in src/assets/recipes/: spicy-chicken-salad, healthy-chicken-caesar-salad, classic-greek-salad, avocado-garden-salad, crunchy-plantain-garden-salad, cinnamon-ginger-fruit-salad, ghanaian-waakye, peri-peri-jollof-rice, pineapple-ginger-smoothie, banana-cinnamon-oat-smoothie, cinnamon-honey-baked-apples (.webp).

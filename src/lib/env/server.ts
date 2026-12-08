@@ -49,7 +49,11 @@ const schema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: optional,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: optional,
   SUPABASE_SERVICE_ROLE_KEY: optional,
-  PAYSTACK_SECRET_KEY: optional,
+  HUBTEL_ENV: z.enum(["sandbox", "production"]).optional(),
+  HUBTEL_API_ID: optional,
+  HUBTEL_API_KEY: optional,
+  HUBTEL_COLLECTION_ACCOUNT: optional,
+  HUBTEL_CALLBACK_SECRET: optional,
   CLOUDINARY_API_KEY: optional,
   CLOUDINARY_API_SECRET: optional,
   NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: optional,
@@ -67,7 +71,7 @@ export type ServerEnv = {
   isProduction: boolean;
   appUrl: string;
   supabase: { url?: string; anonKey?: string; serviceRoleKey?: string };
-  paystack: { secretKey?: string; mode?: "test" | "live" };
+  hubtel: { apiId?: string; apiKey?: string; collectionAccount?: string; callbackSecret?: string; mode?: "sandbox" | "production" };
   cloudinary: { cloudName?: string; apiKey?: string; apiSecret?: string };
   resend: { apiKey?: string; fromEmail?: string };
   email: { mode: "live" | "sandbox" | "off"; sandboxRecipient?: string };
@@ -83,7 +87,6 @@ export function parseServerEnv(source: NodeJS.ProcessEnv = process.env): ServerE
   }
   const e = r.data;
   const isProduction = e.NODE_ENV === "production";
-  const paystackKey = e.PAYSTACK_SECRET_KEY;
   return {
     nodeEnv: e.NODE_ENV,
     isProduction,
@@ -93,9 +96,12 @@ export function parseServerEnv(source: NodeJS.ProcessEnv = process.env): ServerE
       anonKey: e.NEXT_PUBLIC_SUPABASE_ANON_KEY,
       serviceRoleKey: e.SUPABASE_SERVICE_ROLE_KEY,
     },
-    paystack: {
-      secretKey: paystackKey,
-      mode: paystackKey?.startsWith("sk_live_") ? "live" : paystackKey?.startsWith("sk_test_") ? "test" : undefined,
+    hubtel: {
+      apiId: e.HUBTEL_API_ID,
+      apiKey: e.HUBTEL_API_KEY,
+      collectionAccount: e.HUBTEL_COLLECTION_ACCOUNT,
+      callbackSecret: e.HUBTEL_CALLBACK_SECRET,
+      mode: e.HUBTEL_ENV,
     },
     cloudinary: {
       cloudName: e.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
@@ -118,7 +124,7 @@ export function resetServerEnvCache() {
   cached = undefined;
 }
 
-export const FEATURES = ["supabase", "supabaseAdmin", "paystack", "cloudinary", "resend"] as const;
+export const FEATURES = ["supabase", "supabaseAdmin", "hubtel", "cloudinary", "resend"] as const;
 export type Feature = (typeof FEATURES)[number];
 
 export function missingFor(feature: Feature, env: ServerEnv = getServerEnv()): string[] {
@@ -131,8 +137,14 @@ export function missingFor(feature: Feature, env: ServerEnv = getServerEnv()): s
         ["NEXT_PUBLIC_SUPABASE_URL", env.supabase.url],
         ["SUPABASE_SERVICE_ROLE_KEY", env.supabase.serviceRoleKey],
       ]);
-    case "paystack":
-      return need([["PAYSTACK_SECRET_KEY", env.paystack.secretKey]]);
+    case "hubtel":
+      return need([
+        ["HUBTEL_ENV", env.hubtel.mode],
+        ["HUBTEL_API_ID", env.hubtel.apiId],
+        ["HUBTEL_API_KEY", env.hubtel.apiKey],
+        ["HUBTEL_COLLECTION_ACCOUNT", env.hubtel.collectionAccount],
+        ["HUBTEL_CALLBACK_SECRET", env.hubtel.callbackSecret],
+      ]);
     case "cloudinary":
       return need([
         ["NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME", env.cloudinary.cloudName],
@@ -167,7 +179,7 @@ export function validateServerEnv(env: ServerEnv = getServerEnv()): EnvReport {
   const problems = FEATURES.map((feature) => ({ feature, missing: missingFor(feature, env) })).filter((p) => p.missing.length);
   const warnings: string[] = [];
   if (env.isProduction) {
-    if (env.paystack.mode === "test") warnings.push("PAYSTACK_SECRET_KEY is a TEST key while NODE_ENV=production: no real money will move.");
+    if (env.hubtel.mode === "sandbox") warnings.push("HUBTEL_ENV is \"sandbox\" while NODE_ENV=production: no real money will move.");
     if (!env.appUrl.startsWith("https://")) warnings.push("NEXT_PUBLIC_APP_URL is not https in production.");
     if (env.email.mode !== "live") warnings.push(`EMAIL_MODE is "${env.email.mode}" in production: customers will not receive e-mail.`);
   }

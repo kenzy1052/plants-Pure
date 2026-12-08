@@ -1,75 +1,33 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, CakeSlice, Salad, Utensils } from "lucide-react";
+import { ArrowLeft, ArrowRight, CakeSlice, ImageIcon, Salad, Utensils, type LucideIcon } from "lucide-react";
 import { Reveal } from "@/components/site/Reveal";
+import { recipePhoto } from "@/lib/editorial-images";
+import { RECIPE_CATEGORIES, recipesIn } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
-import herbs from "@/assets/hero-herbs.jpg";
-import cook from "@/assets/hero-cook.jpg";
-import oils from "@/assets/hero-oils.jpg";
-import spices from "@/assets/hero-spices.jpg";
-import table from "@/assets/spice-table.jpg";
-import chili from "@/assets/company/flatlay-chili.webp";
 import "./home-sections.css";
 
 /**
- * PROTOTYPE: images are temporary placeholders. The five Starters & Salads tiles link to their own
- * recipe page (/recipes/<slug>, see src/lib/recipes.ts); the other categories still link to the
- * Recipes page until their recipes exist.
- * Three category tabs on top; the chosen tab shows its recipes in a row with left/right arrows
- * for the ones that do not fit. On hover a red overlay shows the name and Read More; on touch
- * screens that text is always visible and the whole image is the tap target.
+ * Homepage recipe row. Three category tabs on top (Salads, Main Course, Smoothies & Desserts); the
+ * chosen tab shows its recipes in a row with left/right arrows for the ones that do not fit. Every
+ * tile opens its own recipe page (/recipes/<slug>, data in src/lib/recipes.ts). On hover a red
+ * overlay shows the name and Read More; on touch screens that text is always visible and the whole
+ * image is the tap target.
+ *
+ * Photographs come from src/assets/recipes/<slug>.webp. Until one is added the tile shows a
+ * neutral placeholder with the recipe's name, never a stock or unrelated picture.
  */
-const TABS = [
-  {
-    id: "starters",
-    label: "Starters & Salads",
-    Icon: Salad,
-    items: [
-      { name: "Garden Herb Salad", slug: "garden-herb-salad", src: herbs },
-      { name: "Spiced Chickpea Salad", slug: "spiced-chickpea-salad", src: spices },
-      { name: "Ginger Citrus Starter", slug: "ginger-citrus-starter", src: table },
-      { name: "Cinnamon Carrot Soup", slug: "cinnamon-carrot-soup", src: oils },
-      { name: "Chilli Lime Slaw", slug: "chilli-lime-slaw", src: chili },
-    ],
-  },
-  {
-    id: "main",
-    label: "Main Course",
-    Icon: Utensils,
-    items: [
-      { name: "One-Pot Spiced Stew", src: cook },
-      { name: "Turmeric Rice Bowl", src: spices },
-      { name: "Garlic Herb Chicken", src: herbs },
-      { name: "Slow-Simmered Beans", src: table },
-      { name: "Pepper Soup Supper", src: chili },
-    ],
-  },
-  {
-    id: "desserts",
-    label: "Desserts & Smoothies",
-    Icon: CakeSlice,
-    items: [
-      { name: "Coconut Cinnamon Smoothie", src: oils },
-      { name: "Ginger Mango Cooler", src: table },
-      { name: "Spiced Baked Fruit", src: cook },
-      { name: "Clove Pear Compote", src: spices },
-      { name: "Anise Tea Cake", src: herbs },
-    ],
-  },
-] as const;
+const ICONS: Record<(typeof RECIPE_CATEGORIES)[number]["id"], LucideIcon> = {
+  salads: Salad,
+  main: Utensils,
+  desserts: CakeSlice,
+};
 
-/** Starters & Salads tiles open their own recipe page; tiles without a recipe yet go to /recipes. */
-function RecipeLink({ slug, children, ...rest }: { slug: string | undefined; children: ReactNode; className?: string; "aria-label"?: string }) {
-  return slug ? (
-    <Link to="/recipes/$slug" params={{ slug }} {...rest}>{children}</Link>
-  ) : (
-    <Link to="/recipes" {...rest}>{children}</Link>
-  );
-}
+const TABS = RECIPE_CATEGORIES.map(({ id, label }) => ({ id, label, Icon: ICONS[id], items: recipesIn(label) }));
 
 export function RecipesPreview() {
-  const [active, setActive] = useState<(typeof TABS)[number]["id"]>("starters");
-  const tab = TABS.find((t) => t.id === active) ?? TABS[0];
+  const [active, setActive] = useState<(typeof TABS)[number]["id"]>("salads");
+  const tab = TABS.find((t) => t.id === active) ?? TABS[0]!;
   const rail = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ start: true, end: true });
 
@@ -126,19 +84,29 @@ export function RecipesPreview() {
           <ArrowLeft aria-hidden="true" />
         </button>
         <div ref={rail} id="recipe-panel" role="tabpanel" aria-labelledby={`recipe-tab-${active}`} className="pp-recipes-row" onScroll={measure}>
-          {tab.items.map((r) => (
-            <article key={`${active}-${r.name}`} className="pp-recipe">
-              <RecipeLink slug={"slug" in r ? r.slug : undefined} className="pp-recipe-link group" aria-label={`${r.name}: read more`}>
-                <img src={r.src} alt="" width={1080} height={1350} loading="lazy" decoding="async" draggable={false} />
-                <span className="pp-recipe-overlay">
-                  <span className="pp-recipe-name font-display">{r.name}</span>
-                  <span className="pp-recipe-more">
-                    Read More <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          {tab.items.map((r) => {
+            const src = recipePhoto(r.photo);
+            return (
+              <article key={`${active}-${r.slug}`} className="pp-recipe">
+                <Link to="/recipes/$slug" params={{ slug: r.slug }} className="pp-recipe-link group" aria-label={`${r.title}: read more`}>
+                  {src ? (
+                    <img src={src} alt="" width={1080} height={1350} loading="lazy" decoding="async" draggable={false} />
+                  ) : (
+                    <span className="pp-recipe-placeholder" aria-hidden="true">
+                      <ImageIcon strokeWidth={1.25} />
+                      <span className="font-display">{r.title}</span>
+                    </span>
+                  )}
+                  <span className="pp-recipe-overlay">
+                    <span className="pp-recipe-name font-display">{r.title}</span>
+                    <span className="pp-recipe-more">
+                      Read More <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </span>
                   </span>
-                </span>
-              </RecipeLink>
-            </article>
-          ))}
+                </Link>
+              </article>
+            );
+          })}
         </div>
         <button type="button" className={cn("pp-recipe-arrow pp-recipe-arrow-next", !hasMore && "hidden")} aria-label="Next recipes" disabled={edge.end} onClick={() => page(1)}>
           <ArrowRight aria-hidden="true" />

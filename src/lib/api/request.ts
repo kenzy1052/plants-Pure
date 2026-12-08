@@ -6,7 +6,7 @@ import { getServerEnv } from "@/lib/env/server";
  * CSRF defence for cookie-authenticated, state-changing routes: the browser
  * always sends an Origin header on cross-site and same-site POSTs, so we require
  * it to match our own origin. (SameSite cookies are the first layer; this is the
- * second.) NOT used on the Paystack webhook, which is authenticated by signature.
+ * second.) NOT used on the Hubtel callback, which is authenticated by its per-payment URL token and then re-checked with Hubtel.
  */
 export function assertSameOrigin(req: Request): void {
   const origin = req.headers.get("origin");

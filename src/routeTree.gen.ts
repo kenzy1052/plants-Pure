@@ -31,7 +31,9 @@ import { Route as CheckoutIndexRouteImport } from './routes/checkout.index'
 import { Route as CheckoutCallbackRouteImport } from './routes/checkout.callback'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
 import { Route as RecipesSlugRouteImport } from './routes/recipes_.$slug'
-import { Route as ApiPublicWebhooksPaystackRouteImport } from './routes/api/public/webhooks/paystack'
+import { Route as ApiPublicPaymentsReconcileRouteImport } from './routes/api/public/payments/reconcile'
+import { Route as HubtelCertificationOrdersReferenceRouteImport } from './routes/hubtel/certification/orders/$reference'
+import { Route as ApiPublicWebhooksHubtelTokenRouteImport } from './routes/api/public/webhooks/hubtel/$token'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -143,10 +145,22 @@ const RecipesSlugRoute = RecipesSlugRouteImport.update({
   path: '/recipes/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicWebhooksPaystackRoute =
-  ApiPublicWebhooksPaystackRouteImport.update({
-    id: '/api/public/webhooks/paystack',
-    path: '/api/public/webhooks/paystack',
+const ApiPublicPaymentsReconcileRoute =
+  ApiPublicPaymentsReconcileRouteImport.update({
+    id: '/api/public/payments/reconcile',
+    path: '/api/public/payments/reconcile',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const HubtelCertificationOrdersReferenceRoute =
+  HubtelCertificationOrdersReferenceRouteImport.update({
+    id: '/hubtel/certification/orders/$reference',
+    path: '/hubtel/certification/orders/$reference',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicWebhooksHubtelTokenRoute =
+  ApiPublicWebhooksHubtelTokenRouteImport.update({
+    id: '/api/public/webhooks/hubtel/$token',
+    path: '/api/public/webhooks/hubtel/$token',
     getParentRoute: () => rootRouteImport,
   } as any)
 
@@ -173,7 +187,9 @@ export interface FileRoutesByFullPath {
   '/product/$slug': typeof ProductSlugRoute
   '/recipes/$slug': typeof RecipesSlugRoute
   '/checkout/': typeof CheckoutIndexRoute
-  '/api/public/webhooks/paystack': typeof ApiPublicWebhooksPaystackRoute
+  '/api/public/payments/reconcile': typeof ApiPublicPaymentsReconcileRoute
+  '/hubtel/certification/orders/$reference': typeof HubtelCertificationOrdersReferenceRoute
+  '/api/public/webhooks/hubtel/$token': typeof ApiPublicWebhooksHubtelTokenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -198,7 +214,9 @@ export interface FileRoutesByTo {
   '/product/$slug': typeof ProductSlugRoute
   '/recipes/$slug': typeof RecipesSlugRoute
   '/checkout': typeof CheckoutIndexRoute
-  '/api/public/webhooks/paystack': typeof ApiPublicWebhooksPaystackRoute
+  '/api/public/payments/reconcile': typeof ApiPublicPaymentsReconcileRoute
+  '/hubtel/certification/orders/$reference': typeof HubtelCertificationOrdersReferenceRoute
+  '/api/public/webhooks/hubtel/$token': typeof ApiPublicWebhooksHubtelTokenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -224,7 +242,9 @@ export interface FileRoutesById {
   '/product/$slug': typeof ProductSlugRoute
   '/recipes_/$slug': typeof RecipesSlugRoute
   '/checkout/': typeof CheckoutIndexRoute
-  '/api/public/webhooks/paystack': typeof ApiPublicWebhooksPaystackRoute
+  '/api/public/payments/reconcile': typeof ApiPublicPaymentsReconcileRoute
+  '/hubtel/certification/orders/$reference': typeof HubtelCertificationOrdersReferenceRoute
+  '/api/public/webhooks/hubtel/$token': typeof ApiPublicWebhooksHubtelTokenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -251,7 +271,9 @@ export interface FileRouteTypes {
     | '/product/$slug'
     | '/recipes/$slug'
     | '/checkout/'
-    | '/api/public/webhooks/paystack'
+    | '/api/public/payments/reconcile'
+    | '/hubtel/certification/orders/$reference'
+    | '/api/public/webhooks/hubtel/$token'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -276,7 +298,9 @@ export interface FileRouteTypes {
     | '/product/$slug'
     | '/recipes/$slug'
     | '/checkout'
-    | '/api/public/webhooks/paystack'
+    | '/api/public/payments/reconcile'
+    | '/hubtel/certification/orders/$reference'
+    | '/api/public/webhooks/hubtel/$token'
   id:
     | '__root__'
     | '/'
@@ -301,7 +325,9 @@ export interface FileRouteTypes {
     | '/product/$slug'
     | '/recipes_/$slug'
     | '/checkout/'
-    | '/api/public/webhooks/paystack'
+    | '/api/public/payments/reconcile'
+    | '/hubtel/certification/orders/$reference'
+    | '/api/public/webhooks/hubtel/$token'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -327,7 +353,9 @@ export interface RootRouteChildren {
   ProductSlugRoute: typeof ProductSlugRoute
   RecipesSlugRoute: typeof RecipesSlugRoute
   CheckoutIndexRoute: typeof CheckoutIndexRoute
-  ApiPublicWebhooksPaystackRoute: typeof ApiPublicWebhooksPaystackRoute
+  ApiPublicPaymentsReconcileRoute: typeof ApiPublicPaymentsReconcileRoute
+  HubtelCertificationOrdersReferenceRoute: typeof HubtelCertificationOrdersReferenceRoute
+  ApiPublicWebhooksHubtelTokenRoute: typeof ApiPublicWebhooksHubtelTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -486,11 +514,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RecipesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/webhooks/paystack': {
-      id: '/api/public/webhooks/paystack'
-      path: '/api/public/webhooks/paystack'
-      fullPath: '/api/public/webhooks/paystack'
-      preLoaderRoute: typeof ApiPublicWebhooksPaystackRouteImport
+    '/api/public/payments/reconcile': {
+      id: '/api/public/payments/reconcile'
+      path: '/api/public/payments/reconcile'
+      fullPath: '/api/public/payments/reconcile'
+      preLoaderRoute: typeof ApiPublicPaymentsReconcileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hubtel/certification/orders/$reference': {
+      id: '/hubtel/certification/orders/$reference'
+      path: '/hubtel/certification/orders/$reference'
+      fullPath: '/hubtel/certification/orders/$reference'
+      preLoaderRoute: typeof HubtelCertificationOrdersReferenceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/webhooks/hubtel/$token': {
+      id: '/api/public/webhooks/hubtel/$token'
+      path: '/api/public/webhooks/hubtel/$token'
+      fullPath: '/api/public/webhooks/hubtel/$token'
+      preLoaderRoute: typeof ApiPublicWebhooksHubtelTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -519,7 +561,10 @@ const rootRouteChildren: RootRouteChildren = {
   ProductSlugRoute: ProductSlugRoute,
   RecipesSlugRoute: RecipesSlugRoute,
   CheckoutIndexRoute: CheckoutIndexRoute,
-  ApiPublicWebhooksPaystackRoute: ApiPublicWebhooksPaystackRoute,
+  ApiPublicPaymentsReconcileRoute: ApiPublicPaymentsReconcileRoute,
+  HubtelCertificationOrdersReferenceRoute:
+    HubtelCertificationOrdersReferenceRoute,
+  ApiPublicWebhooksHubtelTokenRoute: ApiPublicWebhooksHubtelTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

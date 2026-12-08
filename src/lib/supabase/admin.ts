@@ -11,7 +11,7 @@ let admin: SupabaseClient | undefined;
  * creating orders, verifying payments, signing uploads, admin mutations — and
  * ONLY after the caller has been authenticated and authorised (requireUser /
  * requireRole in src/lib/api/auth.ts) or the request has been cryptographically
- * verified (Paystack webhook signature).
+ * verified (Hubtel callback token, then a Hubtel status check).
  *
  * `import "server-only"` makes the build fail if a client component imports this.
  */

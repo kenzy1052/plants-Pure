@@ -5,7 +5,7 @@ export const Route = createFileRoute("/recipes")({
   head: () => ({
     meta: [
       { title: "Recipes | Plants & Pure — Quality spices, herbs and oils" },
-      { name: "description", content: "Recipes made with Plants & Pure spices, herbs and oils: starters and salads, main courses, and desserts and smoothies." },
+      { name: "description", content: "Recipes made with Plants & Pure spices, herbs and oils: salads, main course dishes, and smoothies and desserts." },
       { property: "og:title", content: "Recipes — Plants & Pure" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

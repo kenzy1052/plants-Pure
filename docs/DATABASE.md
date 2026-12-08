@@ -61,7 +61,7 @@ No browser role can insert orders, order items, payments or stock changes. All o
 
 ## Money, stock and payment rules (as implemented and tested)
 
-- Money is `numeric(10,2)` GHS. Paystack minor units (pesewas) are computed in the database: `(amount*100)::bigint`.
+- Money is `numeric(10,2)` GHS. Amounts are held as GHS decimals and as integer pesewas (`(amount*100)::bigint`); the Hubtel client sends the GHS decimal and compares what Hubtel reports back in pesewas. Payments created before the move to Hubtel keep `provider = 'paystack'` as read-only history (see `supabase/migrations/20261206010000_hubtel_payments.sql`).
 - `create_checkout_order` reads prices from `products`, checks stock and the delivery zone, snapshots title/SKU/price into `order_items`, and returns the amount. It is idempotent per `client_request_id`.
 - **Stock is decremented only when payment is verified** (`apply_payment_result`), under row locks, with a conditional `UPDATE … WHERE stock >= qty`. Every change is written to `inventory_movements`.
   - Consequence: two buyers can both start paying for the last unit; the first verified payment gets the unit; the second order is recorded as paid but set to `requires_review` with fulfilment `on_hold` and a note, so stock never goes negative and a person decides (refund or wait for restock). Reservation-on-checkout is an alternative to decide before Phase 6 (see `docs/DECISIONS.md` D-7).

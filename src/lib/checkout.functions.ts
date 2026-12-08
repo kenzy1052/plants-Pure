@@ -1,9 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
 import { optionalSupabaseUser } from "./auth-middleware";
 import { z } from "zod";
-import { checkoutSchema, contactSchema, referenceSchema } from "./schemas";
-import { resolvePublicOrigin } from "./origin";
+import { checkoutSchema, contactSchema, paymentStatusSchema, referenceSchema } from "./schemas";
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string; code: string };
 
@@ -14,23 +12,18 @@ function fail(err: unknown, fallback: string): { ok: false; error: string; code:
   return { ok: false, error: fallback, code: "error" };
 }
 
-function publicOrigin(): string {
-  const req = getRequest();
-  return resolvePublicOrigin({ appUrl: process.env["APP_URL"], headers: req.headers, requestUrl: req.url });
-}
-
 /**
- * Starts a Paystack payment. The browser sends WHAT it wants (products, quantities, delivery
+ * Starts a Hubtel payment. The browser sends WHAT it wants (products, quantities, delivery
  * option, contact details); the database computes prices, fees, stock and totals.
+ * Returns the Hubtel checkout page to send the customer to.
  */
 export const initializeCheckout = createServerFn({ method: "POST" })
   .middleware([optionalSupabaseUser])
   .inputValidator((input: unknown) => checkoutSchema.parse(input))
-  .handler(async ({ data, context }): Promise<Result<{ authorizationUrl: string; reference: string; orderNumber: number }>> => {
+  .handler(async ({ data, context }): Promise<Result<{ checkoutUrl: string; reference: string; orderNumber: number }>> => {
     try {
-      const { getAdminClient, initializePaystackTransaction, mapCheckoutDbError, PublicError } = await import("./server/payments.server");
-      const { randomBytes } = await import("node:crypto");
-      if (!process.env["PAYSTACK_SECRET_KEY"]) throw new PublicError("Payments are not available right now. Please try again shortly.", "not_configured");
+      const { getAdminClient, mapCheckoutDbError, PublicError } = await import("./server/payments.server");
+      const { settlePreviousAttempts, startPaymentAttempt } = await import("./server/payment-lifecycle.server");
       const admin = getAdminClient();
 
       const { data: order, error: orderError } = await admin.rpc("create_checkout_order", {
@@ -45,47 +38,46 @@ export const initializeCheckout = createServerFn({ method: "POST" })
         p_items: data.items.map((i) => ({ product_id: i.productId, quantity: i.quantity })),
       });
       if (orderError) throw mapCheckoutDbError(orderError);
-      const o = order as { order_id: string; order_number: number; amount_minor: number; payment_status: string };
+      const o = order as { order_id: string; order_number: number; payment_status: string };
       if (o.payment_status === "paid") throw new PublicError("This order has already been paid.", "already_paid");
 
-      const reference = `PP-${o.order_number}-${randomBytes(6).toString("hex")}`;
-      const { data: attempt, error: attemptError } = await admin.rpc("begin_payment_attempt", { p_order_id: o.order_id, p_reference: reference });
-      if (attemptError) throw mapCheckoutDbError(attemptError);
-      const a = attempt as { reference: string; authorization_url: string | null; reused: boolean };
-      if (a.reused && a.authorization_url) return { ok: true, data: { authorizationUrl: a.authorization_url, reference: a.reference, orderNumber: o.order_number } };
-
-      const origin = publicOrigin();
-      try {
-        const init = await initializePaystackTransaction({
-          email: data.customer.email,
-          amountMinor: Number(o.amount_minor),
-          reference: a.reference,
-          callbackUrl: `${origin}/checkout/callback`,
-          metadata: { order_number: o.order_number },
-        });
-        const { error: markError } = await admin.rpc("mark_payment_initialized", { p_reference: a.reference, p_access_code: init.access_code, p_authorization_url: init.authorization_url });
-        if (markError) throw markError;
-        return { ok: true, data: { authorizationUrl: init.authorization_url, reference: a.reference, orderNumber: o.order_number } };
-      } catch (err) {
-        await admin.rpc("mark_payment_init_failed", { p_reference: a.reference, p_reason: "provider_init_failed" });
-        throw err;
-      }
+      // If this is the same order coming back (browser Back button, a retry), make sure an earlier attempt
+      // did not already succeed before any new payment is created.
+      await settlePreviousAttempts(o.order_id);
+      const started = await startPaymentAttempt({ orderId: o.order_id, orderNumber: o.order_number });
+      return { ok: true, data: started };
     } catch (err) {
       return fail(err, "We couldn't start your payment. Please try again.");
     }
   });
 
-/** Verified status of ONE payment by its unguessable reference. Returns no personal data. */
+/**
+ * Verified status of ONE payment by its unguessable reference. Returns no personal data.
+ * `hint: "cancelled"` means the customer arrived through Hubtel's cancel link; Hubtel is still asked before
+ * the payment is marked cancelled.
+ */
 export const checkPaymentStatus = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => referenceSchema.parse(input))
+  .inputValidator((input: unknown) => paymentStatusSchema.parse(input))
   .handler(async ({ data }) => {
     try {
-      const { getPaymentStatus } = await import("./server/payments.server");
-      const status = await getPaymentStatus(data.reference);
+      const { getPaymentStatus } = await import("./server/payment-lifecycle.server");
+      const status = await getPaymentStatus(data.reference, { hint: data.hint });
       if (!status) return { ok: false as const, error: "We could not find that payment.", code: "not_found" };
       return { ok: true as const, data: status };
     } catch (err) {
       return fail(err, "We couldn't check your payment right now.");
+    }
+  });
+
+/** "Try again" on the payment page: a new payment attempt for the SAME order (never a duplicate order). */
+export const retryPayment = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => referenceSchema.parse(input))
+  .handler(async ({ data }): Promise<Result<{ checkoutUrl: string; reference: string; orderNumber: number }>> => {
+    try {
+      const { retryPayment: retry } = await import("./server/payment-lifecycle.server");
+      return { ok: true, data: await retry(data.reference) };
+    } catch (err) {
+      return fail(err, "We couldn't start your payment. Please try again.");
     }
   });
 

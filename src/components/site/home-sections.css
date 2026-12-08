@@ -89,6 +89,13 @@
 .pp-recipe-link { position: relative; display: block; overflow: hidden; aspect-ratio: 4 / 5; background: var(--surface-subtle); -webkit-tap-highlight-color: transparent; }
 .pp-recipe-link img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 700ms var(--ease-settle); }
 .pp-recipe-link:hover img, .pp-recipe-link:focus-visible img { transform: scale(1.03); }
+/* Neutral stand-in until the recipe's own photograph is added. */
+.pp-recipe-placeholder {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.9rem;
+  padding: 1.5rem 1.25rem 4.5rem; text-align: center; color: var(--muted-foreground); border: 1px dashed var(--border);
+  font-size: clamp(1.1rem, 1rem + 0.5vw, 1.35rem); line-height: 1.25;
+}
+.pp-recipe-placeholder svg { width: 2.25rem; height: 2.25rem; }
 .pp-recipe-overlay {
   position: absolute; inset: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem;

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { hasDb, setupDb, type TestDb } from "./helpers";
 
 /**
- * Contract test: every `.rpc("fn", { p_arg: … })` call in the application source
+ * Contract test: every `.rpc("fn", { p_arg: … })` call (and every `rpc(admin, "fn", { … })` call in the payment lifecycle) in the application source
  * must name a function that exists in the migrated database, with EXACTLY the
  * argument names that function declares. Mocks in unit tests cannot catch a
  * renamed parameter; this does.
@@ -18,7 +18,8 @@ function walk(dir: string): string[] {
 
 function extractRpcCalls(source: string): { fn: string; args: string[] }[] {
   const out: { fn: string; args: string[] }[] = [];
-  const re = /\.rpc\(\s*"(\w+)"\s*(?:,\s*\{)?/g;
+  // matches `.rpc("fn", {` and the payment lifecycle's helper form `rpc(admin, "fn", {` / `rpc<T>(d.admin, "fn", {`
+  const re = /\brpc(?:<[^()]*?>)?\(\s*(?:[\w.]+\s*,\s*)?"(\w+)"\s*(?:,\s*\{)?/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(source))) {
     const fn = m[1]!;
@@ -50,7 +51,7 @@ describe.skipIf(!hasDb)("application ↔ database RPC contract", () => {
 
   it("finds the RPC calls it is supposed to check", () => {
     const names = new Set(calls.map((c) => c.fn));
-    for (const n of ["create_checkout_order", "begin_payment_attempt", "mark_payment_initialized", "mark_payment_init_failed", "record_payment_event", "complete_payment_event", "apply_payment_result", "claim_email", "finish_email", "ensure_my_profile", "admin_save_product", "admin_set_product_status", "admin_adjust_stock", "admin_set_stock", "admin_add_product_image", "admin_save_category"]) expect(names, n).toContain(n);
+    for (const n of ["create_checkout_order", "begin_payment_attempt", "mark_checkout_created", "mark_payment_init_failed", "record_payment_event", "complete_payment_event", "apply_payment_result", "note_payment_signal", "claim_payment_check", "claim_payments_to_check", "get_payment_snapshot", "get_order_payment_attempts", "claim_email", "finish_email", "ensure_my_profile", "admin_save_product", "admin_set_product_status", "admin_adjust_stock", "admin_set_stock", "admin_add_product_image", "admin_save_category"]) expect(names, n).toContain(n);
   });
 
   it("every call matches a real function and its declared argument names", async () => {

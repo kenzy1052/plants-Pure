@@ -1,9 +1,10 @@
 /* Recipe detail pages: editorial layout built on the site tokens. */
 .pp-rd-steps { margin: 0; padding: 0; list-style: none; }
-.pp-rd-step { padding-block: 1.5rem; border-top: 1px solid var(--border); }
+.pp-rd-step { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: 0 1rem; padding-block: 1.5rem; border-top: 1px solid var(--border); }
+.pp-rd-step-no { font-size: 1.5rem; line-height: 1.2; color: var(--brand-red); }
 .pp-rd-step:last-child { border-bottom: 1px solid var(--border); }
 
-.pp-rd-ing { display: grid; grid-template-columns: minmax(5.5rem, 7.5rem) 1fr; gap: 0.25rem 1rem; padding-block: 0.7rem; border-bottom: 1px solid var(--border); }
+.pp-rd-ing { display: grid; grid-template-columns: minmax(6rem, 9.5rem) 1fr; gap: 0.25rem 1rem; padding-block: 0.7rem; border-bottom: 1px solid var(--border); }
 .pp-rd-ing dt { font-weight: 600; color: var(--heading); }
 .pp-rd-product { display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.5rem; border-radius: 9999px; background: var(--brand-red); vertical-align: middle; }
 

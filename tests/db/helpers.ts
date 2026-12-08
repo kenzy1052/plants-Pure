@@ -210,7 +210,7 @@ export async function createOrder(
   };
 }
 
-export async function beginPayment(c: pg.Client, orderId: string, ref = `PP-TEST-${crypto.randomBytes(5).toString("hex")}`) {
+export async function beginPayment(c: pg.Client, orderId: string, ref = `PPTEST${crypto.randomBytes(5).toString("hex")}`) {
   const r = await commitAs(c, { role: "service_role" }, () =>
     c.query("select public.begin_payment_attempt($1,$2) as r", [orderId, ref]),
   );

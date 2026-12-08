@@ -1,6 +1,6 @@
 /**
  * Money helpers. The store sells in Ghana cedis (GHS). Amounts are exact decimals in the
- * database (numeric(10,2)); Paystack wants integer pesewas. Convert only at the edges.
+ * database (numeric(10,2)); Hubtel wants decimal GHS (see toHubtelAmount). Convert only at the edges.
  */
 export const CURRENCY = "GHS" as const;
 export const CURRENCY_SYMBOL = "GH₵";

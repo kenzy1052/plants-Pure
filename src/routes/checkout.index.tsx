@@ -1,14 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useRef, useState } from "react";
-import { Loader2, Lock, MapPin, Minus, Plus, Store, Trash2, UserRound } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Clock, Loader2, Lock, MapPin, Minus, Plus, Store, Trash2, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ProductImage } from "@/components/shop/ProductCard";
 import { deliveryFeeFor, deliveryZonesQuery } from "@/lib/catalogue";
 import { cartSubtotal, useCart } from "@/lib/cart-store";
 import { initializeCheckout } from "@/lib/checkout.functions";
 import { checkoutSchema } from "@/lib/schemas";
+import { CHECKOUT_REQUEST_KEY, PENDING_PAYMENT_KEY, REFERENCE_PATTERN } from "@/lib/payment-state";
 import { formatGHS } from "@/lib/money";
 import { useAuth } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase";
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/checkout/")({
   head: () => ({
     meta: [
       { title: "Checkout | Plants & Pure" },
-      { name: "description", content: "Complete your Plants & Pure order and pay securely in Ghana cedis through Paystack." },
+      { name: "description", content: "Complete your Plants & Pure order and pay securely in Ghana cedis through Hubtel (Mobile Money or card)." },
       { property: "og:title", content: "Checkout — Plants & Pure" },
       { property: "og:description", content: "Secure checkout in Ghana cedis." },
       { property: "og:type", content: "website" },
@@ -44,6 +45,32 @@ function Field({ label, error, children, hint }: { label: string; error?: string
 export const inputClass =
   "type-body h-12 w-full rounded-2xl border border-input bg-surface px-4 outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus:border-foreground focus:ring-4 focus:ring-ring/15 aria-[invalid=true]:border-destructive";
 
+/**
+ * One order per unchanged checkout. The key is kept in sessionStorage so that coming back from Hubtel (Back
+ * button, "Try again") re-uses the SAME order instead of creating a second one. Any change to the cart,
+ * delivery option or contact details produces a new key.
+ */
+function requestIdFor(signature: string): string {
+  try {
+    const raw = window.sessionStorage.getItem(CHECKOUT_REQUEST_KEY);
+    const stored = raw ? (JSON.parse(raw) as { sig?: string; id?: string }) : null;
+    if (stored?.sig === signature && stored.id) return stored.id;
+    const id = crypto.randomUUID();
+    window.sessionStorage.setItem(CHECKOUT_REQUEST_KEY, JSON.stringify({ sig: signature, id }));
+    return id;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
+
+function clearStoredRequest() {
+  try {
+    window.sessionStorage.removeItem(CHECKOUT_REQUEST_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
 function Checkout() {
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
@@ -57,7 +84,7 @@ function Checkout() {
   const [errors, setErrors] = useState<Partial<Record<keyof Form | "zone", string>>>({});
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
-  const requestId = useRef<string | null>(null);
+  const [inProgress, setInProgress] = useState<string | null>(null);
   const start = useServerFn(initializeCheckout);
 
   useEffect(() => {
@@ -80,10 +107,23 @@ function Checkout() {
     })();
   }, [user]);
 
-  // Any change to the order invalidates the idempotency key.
+  // A payment the customer started recently (so they can check what happened before paying again).
   useEffect(() => {
-    requestId.current = null;
-  }, [lines, zoneId]);
+    try {
+      const raw = window.localStorage.getItem(PENDING_PAYMENT_KEY);
+      const p = raw ? (JSON.parse(raw) as { reference?: string; at?: number }) : null;
+      if (p?.reference && REFERENCE_PATTERN.test(p.reference) && typeof p.at === "number" && Date.now() - p.at < 3 * 3600_000) setInProgress(p.reference);
+    } catch {
+      /* storage unavailable: no banner */
+    }
+  }, []);
+
+  // Coming back with the browser's Back button can restore this page frozen in its "connecting" state.
+  useEffect(() => {
+    const reset = () => setSubmitting(false);
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
 
   const zone = zones.data?.find((z) => z.id === zoneId);
   const subtotal = cartSubtotal(lines);
@@ -95,9 +135,8 @@ function Checkout() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setServerError(null);
-    if (!requestId.current) requestId.current = crypto.randomUUID();
     const payload = {
-      clientRequestId: requestId.current,
+      clientRequestId: requestIdFor(JSON.stringify([lines.map((l) => [l.productId, l.quantity]), zoneId, form.name, form.phone, form.email, form.address, form.notes])),
       items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
       zoneId,
       customer: { name: form.name, phone: form.phone, email: form.email, address: zone?.is_pickup && !form.address.trim() ? `Collection: ${zone.name}` : form.address, notes: form.notes || undefined },
@@ -117,11 +156,16 @@ function Checkout() {
     try {
       const res = await start({ data: parsed.data });
       if (res.ok) {
-        window.location.assign(res.data.authorizationUrl);
+        try {
+          window.localStorage.setItem(PENDING_PAYMENT_KEY, JSON.stringify({ reference: res.data.reference, at: Date.now() }));
+        } catch {
+          /* storage unavailable: the payment page still works from the return link */
+        }
+        window.location.assign(res.data.checkoutUrl);
         return;
       }
       setServerError(res.error);
-      if (res.code === "duplicate_request" || res.code === "order_not_payable") requestId.current = null;
+      if (res.code === "duplicate_request" || res.code === "order_not_payable") clearStoredRequest();
     } catch {
       setServerError("We couldn't reach the server. Please check your connection and try again.");
     }
@@ -163,6 +207,20 @@ function Checkout() {
               <Link to="/auth/sign-in" search={{ next: "/checkout" }}>Sign in</Link>
             </Button>
           </div>
+        </div>
+      )}
+
+      {inProgress && (
+        <div role="status" className="mt-6 flex flex-col gap-3 rounded-[1.5rem] border border-border bg-warning-soft p-5 sm:flex-row sm:items-center">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface text-warning ring-1 ring-border">
+            <Clock className="h-5 w-5" />
+          </span>
+          <p className="type-small min-w-0 flex-1">
+            <span className="font-semibold">You started a payment recently.</span> If you're not sure whether it went through, check it first so you don't pay twice.
+          </p>
+          <Button asChild size="sm" variant="outline">
+            <Link to="/checkout/callback" search={{ reference: inProgress }}>Check my payment</Link>
+          </Button>
         </div>
       )}
 
@@ -284,9 +342,9 @@ function Checkout() {
             {serverError && <p role="alert" className="type-small mt-4 rounded-2xl bg-destructive/10 p-4 text-destructive">{serverError}</p>}
             <Button type="submit" variant="pepper" size="lg" className="mt-6 w-full" disabled={submitting || !zones.data?.length}>
               {submitting ? <Loader2 className="animate-spin" /> : <Lock />}
-              {submitting ? "Connecting to Paystack…" : `Pay ${formatGHS(total)}`}
+              {submitting ? "Connecting to Hubtel…" : `Pay ${formatGHS(total)}`}
             </Button>
-            <p className="type-label mt-4 text-center text-muted-foreground">You'll be taken to Paystack to pay securely</p>
+            <p className="type-label mt-4 text-center text-muted-foreground">You'll be taken to Hubtel to pay securely with Mobile Money or card</p>
             <p className="type-small mt-3 text-center">
               <Link to="/shop" className="link-line text-muted-foreground hover:text-foreground">Continue shopping</Link>
             </p>

@@ -178,7 +178,7 @@ describe("GET /api/health", () => {
     const wrong = await (await get({ authorization: "Bearer nope" })).json();
     expect(wrong.integrations).toBeUndefined();
     const detail = await (await get({ authorization: "Bearer health-token-for-tests" })).json();
-    expect(detail.integrations).toMatchObject({ supabase: true, paystack: true, cloudinary: true, resend: true });
+    expect(detail.integrations).toMatchObject({ supabase: true, hubtel: true, cloudinary: true, resend: true });
     expect(JSON.stringify(detail)).not.toMatch(/sk_test|service-test-key|cloudinary-secret/);
   });
   it("reports degraded (503) when the database is unreachable", async () => {

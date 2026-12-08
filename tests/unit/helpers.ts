@@ -1,4 +1,3 @@
-import crypto from "node:crypto";
 import { resetServerEnvCache } from "@/lib/env/server";
 
 /** Fake (non-secret) values that look real enough to pass validation. */
@@ -8,7 +7,11 @@ export const TEST_ENV: Record<string, string> = {
   NEXT_PUBLIC_SUPABASE_URL: "https://example-project.supabase.co",
   NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-test-key-aaaaaaaaaaaaaaaaaaaa",
   SUPABASE_SERVICE_ROLE_KEY: "service-test-key-bbbbbbbbbbbbbbbbbbb",
-  PAYSTACK_SECRET_KEY: "sk_test_unit0test0key0000",
+  HUBTEL_ENV: "sandbox",
+  HUBTEL_API_ID: "unit-test-api-id",
+  HUBTEL_API_KEY: "unit-test-api-key-0000",
+  HUBTEL_COLLECTION_ACCOUNT: "0000000",
+  HUBTEL_CALLBACK_SECRET: "unit-test-callback-secret-0123456789abcdef",
   NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: "demo-cloud",
   CLOUDINARY_API_KEY: "123456789012345",
   CLOUDINARY_API_SECRET: "cloudinary-secret-for-tests",
@@ -36,10 +39,6 @@ export function restoreEnv() {
     delete saved[k];
   }
   resetServerEnvCache();
-}
-
-export function paystackSignature(raw: string, secret = TEST_ENV.PAYSTACK_SECRET_KEY) {
-  return crypto.createHmac("sha512", secret).update(raw).digest("hex");
 }
 
 export function jsonRequest(url: string, body: unknown, headers: Record<string, string> = {}, method = "POST") {
