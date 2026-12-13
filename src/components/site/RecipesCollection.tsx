@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, CakeSlice, Clock, ImageIcon, Salad, Utensils, type LucideIcon } from "lucide-react";
 import { recipePhoto } from "@/lib/editorial-images";
@@ -62,6 +62,11 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
 
 export function RecipesCollection() {
   const [active, setActive] = useState(0);
+  // "See all" on the home page arrives as /recipes#main, #salads or #desserts.
+  useEffect(() => {
+    const i = CATEGORIES.findIndex((c) => `#${c.id}` === window.location.hash);
+    if (i >= 0) setActive(i);
+  }, []);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const category = CATEGORIES[active] ?? CATEGORIES[0]!;
 

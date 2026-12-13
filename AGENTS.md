@@ -81,3 +81,9 @@ use the editor.
 - A Plants & Pure product is always written in full ("Plants & Pure Garlic Powder"), via `PRODUCT_NAMES`; product lines set `product` and omit `item`. `src/test/recipes.test.ts` fails if a product name is shortened. "Thyme powder" and "Chilli powder" are named in the owner's brief but are not in `STUDIO_RANGE`, so they show as text without a photo or shop link until added there.
 - The two Main Course recipes (Ghanaian Waakye, Ghanaian Jollof Rice) were written from the owner's cooking videos, but visitors never see the videos: recipe text must not mention them or call quantities "suggested". In the waakye, Plants & Pure Sorghum/Waakye Leaves Powder is listed in place of the traditional leaves (no leaves line). The jollof photo keeps the file name `peri-peri-jollof-rice.webp`.
 - Photos are picked up by name from `src/assets/recipes/<slug>.webp`. A missing photo shows a neutral placeholder (cards and page), never stock or unrelated imagery.
+
+## Delivery map (Dec 2026, BikesDrop work in progress; see AI_HANDOVER.md)
+- `DeliveryLocationPicker` (src/components/checkout) collects the destination; `checkDestination` in src/lib/delivery-draft.ts wraps the shared validator in src/lib/delivery.ts. Why: one rule set for browser and server.
+- Leaflet is imported only inside an effect in `DeliveryMap`. Why: it touches `window` on import and would break server rendering.
+- Place search goes through the server (`searchDeliveryPlaces` -> src/lib/server/geocode.server.ts), runs only on submit, and is off until GEOCODER_URL is set; the public nominatim.openstreetmap.org and photon.komoot.io hosts are refused. Why: their usage policies forbid this use (autocomplete, vibe-coding platforms, demo-only), and any provider key stays server-side.
+- BikesDrop endpoints are added only from the official docs. Booking happens once, after Hubtel confirms payment, via the atomic `ready_to_book -> booking` claim on order_deliveries.

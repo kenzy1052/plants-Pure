@@ -10,6 +10,8 @@ export type Profile = {
   delivery_address: string | null;
   delivery_area: string | null;
   role: Role;
+  birth_month?: number | null;
+  birth_day?: number | null;
 };
 
 /** The signed-in user's profile (created on first call). The `role` column is what unlocks /admin. */

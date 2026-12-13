@@ -26,7 +26,28 @@ export const initializeCheckout = createServerFn({ method: "POST" })
       const { settlePreviousAttempts, startPaymentAttempt } = await import("./server/payment-lifecycle.server");
       const admin = getAdminClient();
 
-      const { data: order, error: orderError } = await admin.rpc("create_checkout_order", {
+      // With BikesDrop on, the server asks for the price itself. A fee sent by the browser is never charged.
+      const { bikesDropEnabled, quoteFee } = await import("./server/bikesdrop.server");
+      let liveFee: number | null = null;
+      if (bikesDropEnabled()) {
+        const { data: zone } = await admin.from("delivery_zones").select("fee, free_over, is_pickup").eq("id", data.zoneId).single();
+        if (!zone) throw new PublicError("Please choose a delivery option.", "zone");
+        if (!zone.is_pickup) {
+          if (!data.dropoff) throw new PublicError("Please place the pin on your delivery location.", "no_pin");
+          const { data: prices } = await admin.from("products").select("id, price").in("id", data.items.map((i) => i.productId));
+          const subtotal = data.items.reduce((sum, i) => sum + Number(prices?.find((p) => p.id === i.productId)?.price ?? 0) * i.quantity, 0);
+          const free = zone.free_over != null && subtotal >= Number(zone.free_over);
+          liveFee = free ? 0 : await quoteFee(data.dropoff).catch((err) => {
+            console.error("delivery quote failed", err);
+            throw new PublicError("We couldn't get a delivery price. Please try again.", "quote_failed");
+          });
+          if (data.shownFee == null || Math.abs(liveFee - data.shownFee) >= 0.01)
+            throw new PublicError(`The delivery price is now GHS ${liveFee.toFixed(2)}. Please check the total and pay again.`, "price_changed");
+        }
+      }
+
+      const { data: order, error: orderError } = await admin.rpc(liveFee === null ? "create_checkout_order" : "create_quoted_order", {
+        ...(liveFee === null ? {} : { p_fee: liveFee }),
         p_client_request_id: data.clientRequestId,
         p_user_id: context.userId,
         p_customer_name: data.customer.name,

@@ -1,0 +1,22 @@
+.pp-table { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0.75rem; }
+.pp-course:first-child { grid-column: 1 / -1; }
+.pp-course-frame { position: relative; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 1rem; background: var(--course); }
+.pp-course:first-child .pp-course-frame { aspect-ratio: 4 / 3; }
+.pp-course-link, .pp-course-slide { position: absolute; inset: 0; }
+.pp-course-slide { opacity: 0; transition: opacity 0.8s ease; }
+.pp-course-slide[data-on="true"] { opacity: 1; }
+.pp-course-slide img { width: 100%; height: 100%; object-fit: cover; }
+.pp-course-text { position: absolute; inset: auto 0 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; padding: 3rem 0.75rem 0.75rem; color: #fff; background: linear-gradient(transparent, rgb(0 0 0 / 0.75)); }
+.pp-course-label { background: var(--course); border-radius: 999px; padding: 0.15rem 0.6rem; font-size: 0.75rem; font-weight: 600; }
+.pp-course-title { font-size: clamp(1rem, 2.2vw, 1.6rem); line-height: 1.2; }
+.pp-course-arrow { position: absolute; top: 0.5rem; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 999px; background: rgb(255 255 255 / 0.92); color: #1a1a1a; }
+.pp-course-arrow svg { width: 1.1rem; height: 1.1rem; }
+.pp-course-prev { left: 0.5rem; }
+.pp-course-next { right: 0.5rem; }
+.pp-course-all { display: inline-block; margin-top: 0.5rem; }
+@media (min-width: 768px) {
+  .pp-table { grid-template-columns: 1.35fr 1fr 1fr; gap: 1.25rem; }
+  .pp-course:first-child { grid-column: auto; }
+  .pp-course-frame, .pp-course:first-child .pp-course-frame { aspect-ratio: auto; height: 30rem; }
+}
+@media (prefers-reduced-motion: reduce) { .pp-course-slide { transition: none; } }

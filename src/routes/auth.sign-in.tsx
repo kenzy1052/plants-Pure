@@ -6,6 +6,7 @@ import { AuthShell, authInput, FormMessage, GoogleButton, OrDivider, PasswordInp
 import { Button } from "@/components/ui/button";
 import { getSupabase } from "@/lib/supabase";
 import { safeNext } from "@/lib/auth";
+import { loginEmail } from "@/lib/account-id";
 import { landingFor } from "@/lib/profile";
 
 export const Route = createFileRoute("/auth/sign-in")({
@@ -35,13 +36,14 @@ function SignIn() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!z.string().email().safeParse(email.trim()).success) return setError("Enter a valid email address.");
+    const login = loginEmail(email);
+    if (!login) return setError("Enter your phone number or email.");
     if (!password) return setError("Enter your password.");
     setLoading(true);
-    const { error } = await getSupabase().auth.signInWithPassword({ email: email.trim(), password });
+    const { error } = await getSupabase().auth.signInWithPassword({ email: login, password });
     setLoading(false);
     if (error) {
-      setError(error.message.toLowerCase().includes("confirm") ? "Please confirm your email first — check your inbox for the link." : "That email and password don't match. Please try again.");
+      setError(error.message.toLowerCase().includes("confirm") ? "Please confirm your email first — check your inbox for the link." : "Those details don't match. Please try again.");
       return;
     }
     navigate({ to: await landingFor(next, safeNext) });
@@ -54,8 +56,8 @@ function SignIn() {
       <OrDivider />
       <form onSubmit={submit} noValidate className="space-y-5">
         <label className="block">
-          <span className="type-label text-muted-foreground">Email</span>
-          <input className={`${authInput} mt-2`} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <span className="type-label text-muted-foreground">Phone number or email</span>
+          <input className={`${authInput} mt-2`} type="text" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         <label className="block">
           <span className="flex items-center justify-between">

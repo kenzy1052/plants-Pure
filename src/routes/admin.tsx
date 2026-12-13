@@ -14,6 +14,10 @@ import { ProductEditor } from "@/components/admin/ProductEditor";
 import { ReviewsPanel } from "@/components/admin/ReviewsPanel";
 import { AudiencePanel } from "@/components/admin/AudiencePanel";
 
+import { SignOutButton } from "@/components/account/SignOutButton";
+import { BirthdayPanel } from "@/components/admin/BirthdayPanel";
+import { displayLogin } from "@/lib/account-id";
+
 export const Route = createFileRoute("/admin")({
   validateSearch: (s) =>
     z.object({ tab: z.enum(["overview", "orders", "products", "reviews", "audience"]).optional().catch(undefined), p: z.string().max(60).optional().catch(undefined) }).parse(s),
@@ -49,6 +53,7 @@ function Admin() {
         <h1 className="type-section">This area is for the Plants & Pure team</h1>
         <p className="type-body mt-3 max-w-md text-muted-foreground">Your account ({user.email}) doesn't have admin access. If it should, the owner can change the role in the database.</p>
         <Button asChild className="mt-6"><Link to="/account">Go to my account</Link></Button>
+        <SignOutButton />
       </div>
     );
   }
@@ -69,7 +74,8 @@ function Admin() {
         <aside className="lg:col-span-3">
           <div className="lg:sticky lg:top-32">
             <p className="type-label text-muted-foreground">{isAdmin ? "Admin" : "Dispatch"}</p>
-            <p className="type-small mt-1 truncate text-muted-foreground">{user.email}</p>
+            <p className="type-small mt-1 truncate text-muted-foreground">{displayLogin(user.email)}</p>
+            <SignOutButton />
             <nav aria-label="Admin sections" className="-mx-1 mt-5 flex gap-1 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
               {tabs.filter((t) => t.show).map((t) => (
                 <Link key={t.key} to="/admin" search={{ tab: t.key }} aria-current={tab === t.key ? "page" : undefined} className={cn("type-small inline-flex shrink-0 items-center gap-2.5 rounded-full px-4 py-2.5 font-medium transition-colors lg:rounded-2xl", tab === t.key ? "bg-foreground text-background" : "text-foreground/80 hover:bg-container")}>
@@ -86,7 +92,7 @@ function Admin() {
           {tab === "orders" && <OrdersPanel />}
           {tab === "products" && (p ? <ProductEditor key={p} id={p} /> : <ProductsPanel />)}
           {tab === "reviews" && <ReviewsPanel />}
-          {tab === "audience" && <AudiencePanel />}
+          {tab === "audience" && <><BirthdayPanel /><AudiencePanel /></>}
         </section>
       </div>
     </div>

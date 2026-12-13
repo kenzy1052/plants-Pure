@@ -1,3 +1,4 @@
+import { realEmail } from "@/lib/account-id";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -14,6 +15,9 @@ import { formatGHS } from "@/lib/money";
 import { useAuth } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { getDeliveryQuote } from "@/lib/delivery.functions";
+import { DeliveryLocationPicker } from "@/components/checkout/DeliveryLocationPicker";
+import { checkDestination, composeDeliveryText, EMPTY_DESTINATION, type DestinationDraft, type DestinationField } from "@/lib/delivery-draft";
 
 export const Route = createFileRoute("/checkout/")({
   head: () => ({
@@ -81,6 +85,8 @@ function Checkout() {
   const zones = useQuery(deliveryZonesQuery());
   const [zoneId, setZoneId] = useState<string>("");
   const [form, setForm] = useState<Form>({ name: "", phone: "", email: "", address: "", notes: "" });
+  const [dest, setDest] = useState<DestinationDraft>(EMPTY_DESTINATION);
+  const [destErrors, setDestErrors] = useState<Partial<Record<DestinationField, string>>>({});
   const [errors, setErrors] = useState<Partial<Record<keyof Form | "zone", string>>>({});
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -99,11 +105,13 @@ function Checkout() {
       const p = (Array.isArray(data) ? data[0] : data) as { first_name?: string; last_name?: string; phone?: string; delivery_address?: string } | null;
       setForm((f) => ({
         ...f,
-        email: f.email || user.email || "",
+        email: f.email || realEmail(user.email),
         name: f.name || [p?.first_name, p?.last_name].filter(Boolean).join(" "),
         phone: f.phone || p?.phone || "",
         address: f.address || p?.delivery_address || "",
       }));
+      // Seed the delivery address (text only: a pin is never guessed) for customers who saved one.
+      setDest((d) => (d.address ? d : { ...d, address: p?.delivery_address ?? "" }));
     })();
   }, [user]);
 
@@ -127,19 +135,46 @@ function Checkout() {
 
   const zone = zones.data?.find((z) => z.id === zoneId);
   const subtotal = cartSubtotal(lines);
-  const fee = deliveryFeeFor(zone, subtotal);
-  const total = subtotal + fee;
+  const askQuote = useServerFn(getDeliveryQuote);
+  const quote = useQuery({
+    queryKey: ["delivery-quote", dest.lat, dest.lng],
+    queryFn: () => askQuote({ data: dest.lat != null && dest.lng != null ? { lat: dest.lat, lng: dest.lng } : {} }),
+    staleTime: (query) => (query.state.data?.error ? 0 : 4 * 60_000), // BikesDrop quotes last 5 minutes
+  });
+  const live = !!zone && !zone.is_pickup && !!quote.data?.live;
+  const free = zone?.free_over != null && subtotal >= Number(zone.free_over);
+  const fee = live ? (free ? 0 : (quote.data?.price ?? 0)) : deliveryFeeFor(zone, subtotal);
+  const waiting = !!zone && !zone.is_pickup && (quote.isPending || (live && !free && quote.data?.price == null));
+  const total = subtotal + (waiting ? 0 : fee);
 
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setServerError(null);
+    if (waiting && dest.lat != null) return setServerError(quote.data?.error ?? "Still getting your delivery price. Try again in a moment.");
+    const delivering = !!zone && !zone.is_pickup;
+    let address = zone?.is_pickup && !form.address.trim() ? `Collection: ${zone.name}` : form.address;
+    let notes: string | undefined = form.notes || undefined;
+    let destBad: Partial<Record<DestinationField, string>> | null = null;
+    if (delivering) {
+      const checked = checkDestination(dest);
+      if (!checked.ok) destBad = checked.errors;
+      else {
+        const text = composeDeliveryText(checked.value, form.notes);
+        if (!text.ok) destBad = text.errors;
+        else ({ address, notes } = text);
+      }
+      if (destBad) address = "Delivery address pending";
+    }
+    setDestErrors(destBad ?? {});
     const payload = {
-      clientRequestId: requestIdFor(JSON.stringify([lines.map((l) => [l.productId, l.quantity]), zoneId, form.name, form.phone, form.email, form.address, form.notes])),
+      clientRequestId: requestIdFor(JSON.stringify([lines.map((l) => [l.productId, l.quantity]), zoneId, form.name, form.phone, form.email, address, notes, fee])),
       items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
       zoneId,
-      customer: { name: form.name, phone: form.phone, email: form.email, address: zone?.is_pickup && !form.address.trim() ? `Collection: ${zone.name}` : form.address, notes: form.notes || undefined },
+      dropoff: delivering && dest.lat != null && dest.lng != null ? { lat: dest.lat, lng: dest.lng } : undefined,
+      shownFee: live ? fee : undefined,
+      customer: { name: form.name, phone: form.phone, email: form.email, address, notes },
     };
     const parsed = checkoutSchema.safeParse(payload);
     if (!parsed.success) {
@@ -149,6 +184,10 @@ function Checkout() {
         if (key && !next[key]) next[key] = key === "name" ? "Please enter your full name" : key === "address" ? "Please enter a delivery address" : key === "zone" ? "Please choose a delivery option" : issue.message;
       }
       setErrors(next);
+      return;
+    }
+    if (destBad) {
+      setErrors({});
       return;
     }
     setErrors({});
@@ -165,6 +204,7 @@ function Checkout() {
         return;
       }
       setServerError(res.error);
+      if (res.code === "price_changed") void quote.refetch();
       if (res.code === "duplicate_request" || res.code === "order_not_payable") clearStoredRequest();
     } catch {
       setServerError("We couldn't reach the server. Please check your connection and try again.");
@@ -262,6 +302,7 @@ function Checkout() {
               <div role="radiogroup" aria-label="Delivery option" className="mt-6 grid gap-3">
                 {zones.data.map((z) => {
                   const zFee = deliveryFeeFor(z, subtotal);
+                  const byDistance = !z.is_pickup && !!quote.data?.live;
                   return (
                     <button
                       type="button"
@@ -283,7 +324,7 @@ function Checkout() {
                           {z.notes || (z.is_pickup ? "Collect your order in person" : z.free_over != null ? `Free over ${formatGHS(z.free_over)}` : "Delivered to your address")}
                         </span>
                       </span>
-                      <span className="type-small font-medium tabular-nums">{zFee === 0 ? "Free" : formatGHS(zFee)}</span>
+                      <span className="type-small font-medium tabular-nums">{byDistance ? (zoneId === z.id && quote.data?.price != null ? formatGHS(fee) : "By distance") : zFee === 0 ? "Free" : formatGHS(zFee)}</span>
                     </button>
                   );
                 })}
@@ -291,11 +332,7 @@ function Checkout() {
             )}
             {errors.zone && <p className="type-small mt-2 text-destructive">{errors.zone}</p>}
             <div className="mt-6 grid gap-5">
-              {!zone?.is_pickup && (
-                <Field label="Delivery address" error={errors.address}>
-                  <textarea className={cn(inputClass, "h-24 py-3")} value={form.address} onChange={set("address")} autoComplete="street-address" placeholder="House number, street, area, landmark" aria-invalid={!!errors.address} />
-                </Field>
-              )}
+              {zone && !zone.is_pickup && <DeliveryLocationPicker value={dest} onChange={setDest} errors={destErrors} />}
               <Field label="Order notes (optional)">
                 <textarea className={cn(inputClass, "h-20 py-3")} value={form.notes} onChange={set("notes")} maxLength={500} />
               </Field>
@@ -335,14 +372,20 @@ function Checkout() {
             </ul>
             <dl className="type-small mt-4 space-y-2 border-t border-border pt-4">
               <div className="flex justify-between"><dt className="text-muted-foreground">Subtotal</dt><dd className="tabular-nums">{formatGHS(subtotal)}</dd></div>
-              <div className="flex justify-between"><dt className="text-muted-foreground">{zone?.is_pickup ? "Collection" : "Delivery"}</dt><dd className="tabular-nums">{zone ? (fee === 0 ? "Free" : formatGHS(fee)) : "—"}</dd></div>
+              <div className="flex justify-between"><dt className="text-muted-foreground">{zone?.is_pickup ? "Collection" : "Delivery"}</dt><dd className="tabular-nums">{zone ? (waiting ? (quote.isFetching ? "Getting price…" : dest.lat == null ? "Set your location" : "Not available") : fee === 0 ? "Free" : formatGHS(fee)) : "—"}</dd></div>
               <div className="flex items-baseline justify-between border-t border-border pt-3"><dt className="type-body font-medium">Total</dt><dd className="type-sub tabular-nums">{formatGHS(total)}</dd></div>
             </dl>
             <p className="type-small mt-2 text-muted-foreground">Final prices and stock are confirmed by our system before payment.</p>
+            {waiting && quote.data?.error && (
+              <p role="alert" className="type-small mt-4 rounded-2xl bg-destructive/10 p-4 text-destructive">
+                {quote.data.error}{" "}
+                <button type="button" className="underline" onClick={() => void quote.refetch()}>Try again</button>
+              </p>
+            )}
             {serverError && <p role="alert" className="type-small mt-4 rounded-2xl bg-destructive/10 p-4 text-destructive">{serverError}</p>}
-            <Button type="submit" variant="pepper" size="lg" className="mt-6 w-full" disabled={submitting || !zones.data?.length}>
-              {submitting ? <Loader2 className="animate-spin" /> : <Lock />}
-              {submitting ? "Connecting to Hubtel…" : `Pay ${formatGHS(total)}`}
+            <Button type="submit" variant="pepper" size="lg" className="mt-6 w-full" disabled={submitting || waiting || !zones.data?.length}>
+              {submitting || (waiting && quote.isFetching) ? <Loader2 className="animate-spin" /> : <Lock />}
+              {submitting ? "Connecting to Hubtel…" : !waiting ? `Pay ${formatGHS(total)}` : quote.isFetching ? "Getting delivery price…" : dest.lat == null ? "Set your delivery location" : "Delivery price unavailable"}
             </Button>
             <p className="type-label mt-4 text-center text-muted-foreground">You'll be taken to Hubtel to pay securely with Mobile Money or card</p>
             <p className="type-small mt-3 text-center">

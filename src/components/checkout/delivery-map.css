@@ -1,0 +1,41 @@
+/* Delivery map (Leaflet). Colours come from the design tokens in src/styles.css only. */
+.pp-delivery-map {
+  height: 18rem;
+}
+@media (min-width: 640px) {
+  .pp-delivery-map {
+    height: 22rem;
+  }
+}
+/* Leaflet's own panes sit above page content; keep the map below the site header, dock and dialogs. */
+.pp-delivery-map .leaflet-container {
+  z-index: 0;
+  font: inherit;
+  background: var(--surface-subtle);
+}
+.pp-delivery-map .leaflet-control-attribution {
+  font-size: 0.6875rem;
+}
+
+.pp-map-pin {
+  background: none;
+  border: 0;
+}
+.pp-map-pin__dot {
+  position: absolute;
+  left: 4px;
+  top: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: var(--brand-red);
+  border: 3px solid var(--surface);
+  box-shadow: 0 2px 6px color-mix(in oklab, var(--foreground) 35%, transparent);
+}
+.pp-map-pin:focus-visible {
+  outline: none;
+}
+.pp-map-pin:focus-visible .pp-map-pin__dot {
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--ring) 40%, transparent);
+}

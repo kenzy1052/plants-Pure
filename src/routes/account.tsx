@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { z } from "zod";
-import { Check, Loader2, LogOut, MapPin, Package, LayoutDashboard, ShieldCheck, Store, UserRound, Lock, ShoppingBag, Wallet, Truck } from "lucide-react";
+import { Check, Loader2, MapPin, Package, LayoutDashboard, ShieldCheck, Store, UserRound, Lock, ShoppingBag, Wallet, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { authInput, FormMessage, PasswordInput } from "@/components/site/AuthShell";
@@ -12,6 +12,9 @@ import { formatGHS } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { FULFILMENT_STEPS, stepLabels, statusLabel, trackingCode } from "@/lib/tracking";
 import { isStaffRole, myProfileQuery, type Profile } from "@/lib/profile";
+import { SignOutButton } from "@/components/account/SignOutButton";
+import { BirthdayFields } from "@/components/account/BirthdayFields";
+import { displayLogin } from "@/lib/account-id";
 import { ReceivedButton } from "@/components/shop/ReceivedButton";
 
 const TABS = [
@@ -66,8 +69,7 @@ function Account() {
   const { tab: tabParam } = Route.useSearch();
   const tab: TabKey = tabParam ?? "dashboard";
   const navigate = useNavigate();
-  const qc = useQueryClient();
-
+  
   useEffect(() => {
     if (!loading && !user) navigate({ to: "/auth/sign-in", search: { next: "/account" }, replace: true });
   }, [loading, user, navigate]);
@@ -98,13 +100,6 @@ function Account() {
 
   const first = profile.data?.first_name || (user.user_metadata?.given_name as string | undefined) || (user.user_metadata?.first_name as string | undefined);
   const staff = isStaffRole(profile.data?.role);
-  const signOut = async () => {
-    await getSupabase().auth.signOut();
-    qc.removeQueries({ queryKey: ["my-orders"] });
-    qc.removeQueries({ queryKey: ["my-profile"] });
-    navigate({ to: "/" });
-  };
-
   return (
     <div className="container-page pb-24 pt-[8.5rem] sm:pt-40">
       <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
@@ -113,7 +108,8 @@ function Account() {
           <div className="lg:sticky lg:top-32">
             <p className="type-label text-muted-foreground">My account</p>
             <p className="type-product mt-1 truncate">{first ? `Hello, ${first}` : "Hello"}</p>
-            <p className="type-small truncate text-muted-foreground">{user.email}</p>
+            <p className="type-small truncate text-muted-foreground">{displayLogin(user.email)}</p>
+            <SignOutButton />
             <nav aria-label="Account sections" className="-mx-1 mt-5 flex gap-1 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
               {TABS.map((t) => (
                 <Link
@@ -131,9 +127,6 @@ function Account() {
                   <ShieldCheck className="h-4 w-4" /> Admin
                 </Link>
               )}
-              <button type="button" onClick={signOut} className="type-small inline-flex shrink-0 items-center gap-2.5 rounded-full px-4 py-2.5 font-medium text-foreground/80 hover:bg-container lg:mt-2 lg:rounded-2xl">
-                <LogOut className="h-4 w-4" /> Sign out
-              </button>
             </nav>
           </div>
         </aside>
@@ -141,7 +134,7 @@ function Account() {
         <section className="min-w-0 lg:col-span-9" aria-live="polite">
           {tab === "dashboard" && <DashboardTab first={first} orders={orders} />}
           {tab === "orders" && <OrdersTab orders={orders} />}
-          {tab === "profile" && (profile.data !== undefined ? <ProfileForm userId={user.id} email={user.email ?? ""} initial={profile.data} /> : <Skeleton />)}
+          {tab === "profile" && (profile.data !== undefined ? <ProfileForm userId={user.id} email={displayLogin(user.email)} initial={profile.data} /> : <Skeleton />)}
           {tab === "address" && (profile.data !== undefined ? <AddressForm userId={user.id} initial={profile.data} /> : <Skeleton />)}
           {tab === "security" && <PasswordForm />}
         </section>
@@ -302,6 +295,7 @@ const Field = ({ label, children, className }: { label: string; children: React.
 
 function ProfileForm({ userId, email, initial }: { userId: string; email: string; initial: Profile | null }) {
   const [f, setF] = useState({ first_name: initial?.first_name ?? "", last_name: initial?.last_name ?? "", phone: initial?.phone ?? "" });
+  const [bday, setBday] = useState({ day: String(initial?.birth_day ?? ""), month: String(initial?.birth_month ?? "") });
   const { save, saving, error, setError } = useSaveProfile(userId);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF((s) => ({ ...s, [k]: e.target.value }));
   return (
@@ -310,17 +304,19 @@ function ProfileForm({ userId, email, initial }: { userId: string; email: string
         e.preventDefault();
         if (!f.first_name.trim()) return setError("Please enter your first name.");
         if (f.phone && !/^[0-9+()\-\s]{6,32}$/.test(f.phone)) return setError("Enter a valid phone number.");
-        void save(f);
+        if (!bday.day !== !bday.month) return setError("Pick both the day and the month, or leave both empty.");
+        void save({ ...f, birth_day: bday.day, birth_month: bday.month });
       }}
       className="max-w-xl"
     >
       <h1 className="type-page">My details</h1>
-      <p className="type-body mt-2 text-muted-foreground">Change your name and phone number.</p>
+      <p className="type-body mt-2 text-muted-foreground">Change your name, phone number and birthday.</p>
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         <Field label="First name"><input className={authInput} value={f.first_name} onChange={set("first_name")} maxLength={80} autoComplete="given-name" /></Field>
         <Field label="Last name"><input className={authInput} value={f.last_name} onChange={set("last_name")} maxLength={80} autoComplete="family-name" /></Field>
         <Field label="Phone" className="sm:col-span-2"><input className={authInput} type="tel" value={f.phone} onChange={set("phone")} autoComplete="tel" /></Field>
-        <Field label="Email" className="sm:col-span-2"><input className={`${authInput} opacity-60`} value={email} disabled readOnly /></Field>
+        <div className="sm:col-span-2"><BirthdayFields day={bday.day} month={bday.month} onChange={(day, month) => setBday({ day, month })} /></div>
+        <Field label="Signed in with" className="sm:col-span-2"><input className={`${authInput} opacity-60`} value={email} disabled readOnly /></Field>
       </div>
       {error && <div className="mt-4"><FormMessage tone="error">{error}</FormMessage></div>}
       <Button type="submit" className="mt-6" disabled={saving}>{saving && <Loader2 className="animate-spin" />} Save changes</Button>

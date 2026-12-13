@@ -5,6 +5,8 @@ import { REFERENCE_PATTERN } from "./payment-state";
 const text = (min: number, max: number) => z.string().trim().min(min).max(max);
 
 export const checkoutSchema = z.object({
+  dropoff: z.object({ lat: z.number(), lng: z.number() }).optional(),
+  shownFee: z.number().min(0).optional(),
   clientRequestId: z.string().uuid(),
   items: z.array(z.object({ productId: z.string().uuid(), quantity: z.number().int().min(1).max(100) })).min(1).max(50),
   zoneId: z.string().uuid(),
