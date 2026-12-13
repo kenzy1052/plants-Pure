@@ -57,6 +57,8 @@ const resolve = (deps: Deps = {}) => ({
     deps.afterPaid ??
     (async (admin: RpcClient, orderId: string) => {
       const { sendOrderConfirmationIfNeeded } = await import("./email.server");
+      const { alertNewOrder } = await import("./alerts.server");
+      await alertNewOrder(admin as never, orderId); // tell the shop first; never throws
       return sendOrderConfirmationIfNeeded(admin as never, orderId);
     }),
 });
