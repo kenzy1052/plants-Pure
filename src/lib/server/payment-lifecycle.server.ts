@@ -318,12 +318,17 @@ export async function getPaymentStatus(reference: string, opts: { hint?: "cancel
 // ---------------------------------------------------------------------------------------------------------------
 
 function publicFromHubtel(err: unknown): PublicError {
-  if (err instanceof HubtelConfigError) return new PublicError("Payments are not available right now. Please try again shortly.", "not_configured");
+  // The code is safe to show: variable names and Hubtel's status numbers only, never a key or value.
+  const tag = (code: string) => ` (code ${code})`;
+  if (err instanceof HubtelConfigError)
+    return new PublicError("Payments are not available right now. Please try again shortly." + tag(`SETUP ${err.missing.map((m) => m.split(" ")[0]).join(", ")}`), "not_configured");
   if (err instanceof HubtelError) {
-    if (err.kind === "auth") return new PublicError("Payments are not available right now. Please try again shortly.", "not_configured");
-    if (err.kind === "timeout" || err.kind === "network" || err.kind === "upstream") return new PublicError("The payment provider took too long to respond. Please try again.", "upstream");
+    const code = tag(["HUBTEL", err.kind, err.httpStatus, err.hubtelCode].filter(Boolean).join("-"));
+    if (err.kind === "auth") return new PublicError("Payments are not available right now. Please try again shortly." + code, "not_configured");
+    if (err.kind === "timeout" || err.kind === "network" || err.kind === "upstream") return new PublicError("The payment provider took too long to respond. Please try again." + code, "upstream");
+    return new PublicError("We couldn't start your payment. Please try again." + code, "upstream");
   }
-  return new PublicError("We couldn't start your payment. Please try again.", "upstream");
+  return new PublicError("We couldn't start your payment. Please try again. (code START)", "upstream");
 }
 
 /**

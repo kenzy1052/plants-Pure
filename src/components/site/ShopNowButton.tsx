@@ -11,8 +11,8 @@ import { cn } from "@/lib/utils";
  */
 export function ShopNowButton() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  // Staff screens have no storefront call to action.
-  if (pathname.startsWith("/admin")) return null;
+  // No button on staff screens, or on checkout where it covers the form and pulls people away from paying.
+  if (pathname.startsWith("/admin") || pathname.startsWith("/checkout")) return null;
 
   return (
     <Link
