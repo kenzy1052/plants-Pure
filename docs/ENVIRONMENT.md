@@ -16,7 +16,8 @@ Error messages list variable *names* only. Placeholder values (`your-…`, `sk_t
 | `HUBTEL_CALLBACK_SECRET` | **secret** | signs the per-payment token in the callback URL (min 32 chars) | `openssl rand -hex 32` — you create it |
 | `PAYMENT_RECONCILE_SECRET` | **secret** | lets the scheduled recovery job call `/api/public/payments/reconcile` (min 24 chars) | you create it; must also be set for Netlify **Functions** |
 | `APP_URL` | server | public https address Hubtel calls back and returns customers to | your live site, no trailing slash |
-| `HUBTEL_HTTP_PROXY_URL` (optional) | secret | send Hubtel calls through a static-IP forward proxy (`http://user:pass@host:port`) | your proxy provider |
+| `HUBTEL_HTTP_PROXY_URL` (**required in production**) | secret | fixed-IP forward proxy used ONLY for the Hubtel Transaction Status Check: `https://user:password@host:8443` (password ≥ 24 chars; `http://` only for localhost) | the VPS; see `docs/hubtel/static-ip-proxy/README.md` |
+| `HUBTEL_ALLOW_DIRECT_STATUS` (optional) | plain | `true` lets production status checks go out without the proxy. Only for hosting with its own fixed IP; leave unset on Netlify | none |
 | `HUBTEL_CHECKOUT_BASE_URL` / `HUBTEL_STATUS_BASE_URL` (optional) | server | override Hubtel hosts (reverse proxy) | — |
 | `HUBTEL_CALLBACK_IPS` / `HUBTEL_ENFORCE_CALLBACK_IP` (optional) | server | allow-list Hubtel's callback address (`108.129.40.25` documented) | — |
 | `HUBTEL_CERTIFICATION_ROUTE` (optional) | server | `true` enables the sandbox-only integration-check route | leave off in production |

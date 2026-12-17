@@ -29,6 +29,8 @@ export type HubtelConfig = {
   appUrl: string;
   callbackSecret: string;
   proxyUrl: string | null;
+  /** Production only: lets the status check go straight out. Needs a fixed IP at Netlify, which a normal plan does not have. */
+  allowDirectStatus: boolean;
   callbackIps: string[];
   enforceCallbackIp: boolean;
 };
@@ -40,7 +42,7 @@ export class HubtelConfigError extends Error {
   }
 }
 
-export type HubtelErrorKind = "auth" | "ip_blocked" | "rejected" | "not_found" | "rate_limited" | "upstream" | "network" | "timeout" | "bad_response";
+export type HubtelErrorKind = "auth" | "ip_blocked" | "rejected" | "not_found" | "rate_limited" | "upstream" | "network" | "timeout" | "bad_response" | "proxy";
 
 export class HubtelError extends Error {
   constructor(public kind: HubtelErrorKind, message: string, public httpStatus?: number, public hubtelCode?: string) {
@@ -60,6 +62,20 @@ const trimSlash = (s: string) => s.replace(/\/+$/, "");
 const blank = (v: string | undefined) => (v ?? "").trim() === "";
 
 /** Reads and validates the Hubtel settings. Throws HubtelConfigError naming every missing or invalid variable. */
+/** The status-check proxy must be https:// with a user name and a long password (http:// only for localhost). */
+function proxyProblem(raw: string): string | null {
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    return "not a valid URL; use https://USER:PASSWORD@proxy.example.com:3128";
+  }
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname);
+  if (u.protocol !== "https:" && !(u.protocol === "http:" && local)) return "must start with https:// (http:// is only for localhost)";
+  if (!local && (!u.username || decodeURIComponent(u.password).length < 24)) return "needs a user name and a password of at least 24 characters";
+  return null;
+}
+
 export function loadHubtelConfig(e: Record<string, string | undefined> = process.env): HubtelConfig {
   const problems: string[] = [];
   const envName = (e["HUBTEL_ENV"] ?? "").trim().toLowerCase();
@@ -82,7 +98,10 @@ export function loadHubtelConfig(e: Record<string, string | undefined> = process
   }
 
   const proxy = (e["HUBTEL_HTTP_PROXY_URL"] ?? "").trim();
-  if (proxy && !/^http:\/\//i.test(proxy)) problems.push("HUBTEL_HTTP_PROXY_URL (must start with http://)");
+  if (proxy) {
+    const why = proxyProblem(proxy);
+    if (why) problems.push(`HUBTEL_HTTP_PROXY_URL (${why})`);
+  }
 
   if (problems.length) throw new HubtelConfigError(problems);
 
@@ -98,6 +117,7 @@ export function loadHubtelConfig(e: Record<string, string | undefined> = process
     appUrl,
     callbackSecret: secret,
     proxyUrl: proxy || null,
+    allowDirectStatus: (e["HUBTEL_ALLOW_DIRECT_STATUS"] ?? "").trim().toLowerCase() === "true",
     callbackIps: ips.length ? ips : DEFAULT_CALLBACK_IPS,
     enforceCallbackIp: (e["HUBTEL_ENFORCE_CALLBACK_IP"] ?? "").trim().toLowerCase() === "true",
   };
@@ -199,11 +219,11 @@ function parseJson(text: string): unknown {
   }
 }
 
-async function send(http: HttpFn, cfg: HubtelConfig, url: string, init: { method: "GET" | "POST"; body?: string }, timeoutMs: number) {
+async function send(http: HttpFn, cfg: HubtelConfig, url: string, init: { method: "GET" | "POST"; body?: string }, timeoutMs: number, viaProxy = false) {
   try {
-    return await http(url, { method: init.method, body: init.body, headers: { Authorization: basicAuth(cfg), Accept: "application/json", "Content-Type": "application/json", "Cache-Control": "no-cache" } }, { timeoutMs, proxyUrl: cfg.proxyUrl });
+    return await http(url, { method: init.method, body: init.body, headers: { Authorization: basicAuth(cfg), Accept: "application/json", "Content-Type": "application/json", "Cache-Control": "no-cache" } }, { timeoutMs, proxyUrl: viaProxy ? cfg.proxyUrl : null });
   } catch (err) {
-    if (err instanceof TransportError) throw new HubtelError(err.kind === "timeout" ? "timeout" : "network", err.message);
+    if (err instanceof TransportError) throw new HubtelError(err.kind === "timeout" ? "timeout" : err.kind === "proxy" ? "proxy" : "network", err.message);
     throw new HubtelError("network", err instanceof Error ? err.message : "network error");
   }
 }
@@ -291,8 +311,12 @@ export type StatusCheck = {
 /** Asks Hubtel about one payment. Anything other than a clean, documented answer throws HubtelError. */
 export async function checkTransactionStatus(cfg: HubtelConfig, reference: string, http: HttpFn = httpRequest): Promise<StatusCheck> {
   if (!HUBTEL_REFERENCE.test(reference)) throw new RangeError("invalid payment reference");
+  // Hubtel answers status checks only from an allow-listed IP, so in production they MUST leave through the VPS proxy.
+  // Never fall back to a direct connection: an unverified payment stays pending until the check can really run.
+  if (cfg.env === "production" && !cfg.proxyUrl && !cfg.allowDirectStatus)
+    throw new HubtelError("proxy", "Production status checks need HUBTEL_HTTP_PROXY_URL (a fixed-IP proxy).");
   const url = `${cfg.statusBaseUrl}/transactions/${encodeURIComponent(cfg.collectionAccount)}/status?clientReference=${encodeURIComponent(reference)}`;
-  const res = await send(http, cfg, url, { method: "GET" }, STATUS_TIMEOUT_MS);
+  const res = await send(http, cfg, url, { method: "GET" }, STATUS_TIMEOUT_MS, true);
   const json = parseJson(res.text);
   const httpErr = classifyHttp(res.status, json);
   if (httpErr) throw httpErr;

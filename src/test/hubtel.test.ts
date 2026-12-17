@@ -74,10 +74,14 @@ describe("loadHubtelConfig", () => {
     expect(cfg().appUrl).toBe("https://shop.example.com");
   });
 
-  it("proxy must start with http://", () => {
-    expect(() => cfg({ HUBTEL_HTTP_PROXY_URL: "https://proxy.example.com:9000" })).toThrow(/HUBTEL_HTTP_PROXY_URL/);
+  it("proxy must be https:// with credentials and a long password (http:// only for localhost)", () => {
+    const pw = "p".repeat(24);
+    expect(() => cfg({ HUBTEL_HTTP_PROXY_URL: `http://u:${pw}@proxy.example.com:3128` })).toThrow(/https/);
     expect(() => cfg({ HUBTEL_HTTP_PROXY_URL: "socks5://x" })).toThrow(/HUBTEL_HTTP_PROXY_URL/);
-    expect(cfg({ HUBTEL_HTTP_PROXY_URL: "http://u:p@proxy.example.com:9000" }).proxyUrl).toBe("http://u:p@proxy.example.com:9000");
+    expect(() => cfg({ HUBTEL_HTTP_PROXY_URL: "https://proxy.example.com:3128" })).toThrow(/user name/);
+    expect(() => cfg({ HUBTEL_HTTP_PROXY_URL: "https://u:short@proxy.example.com:3128" })).toThrow(/24 characters/);
+    expect(cfg({ HUBTEL_HTTP_PROXY_URL: `https://u:${pw}@proxy.example.com:3128` }).proxyUrl).toBe(`https://u:${pw}@proxy.example.com:3128`);
+    expect(cfg({ HUBTEL_HTTP_PROXY_URL: "http://127.0.0.1:3128" }).proxyUrl).toBe("http://127.0.0.1:3128");
     expect(cfg().proxyUrl).toBeNull();
   });
 
@@ -316,7 +320,7 @@ const initInput = { reference: REF, amountMinor: 12_550, description: "Plants an
 describe("initiateCheckout", () => {
   it("sends the documented request: URL, Basic auth, JSON body", async () => {
     const http = fake(200, okInitiate());
-    const c = cfg({ HUBTEL_ENV: "production", HUBTEL_HTTP_PROXY_URL: "http://p.example.com:3128" });
+    const c = cfg({ HUBTEL_ENV: "production", HUBTEL_HTTP_PROXY_URL: PROXY });
     const out = await initiateCheckout(c, initInput, http);
     expect(out).toEqual({ checkoutUrl: "https://pay.hubtel.com/abc", checkoutId: "chk-1" });
     const [url, init, opts] = http.mock.calls[0]!;
@@ -333,7 +337,7 @@ describe("initiateCheckout", () => {
       merchantAccountNumber: "11684",
       clientReference: REF,
     });
-    expect(opts.proxyUrl).toBe("http://p.example.com:3128");
+    expect(opts.proxyUrl).toBeNull(); // initiating a checkout needs no allow-listed IP, so it goes out directly
     expect(opts.timeoutMs).toBeGreaterThan(0);
   });
 
@@ -418,11 +422,34 @@ describe("initiateCheckout", () => {
 const statusBody = (status: string, over: Record<string, unknown> = {}) =>
   JSON.stringify({ message: "Successful", responseCode: "0000", data: { date: "2026-12-07T10:00:00", status, transactionId: "tx1", externalTransactionId: "ext1", paymentMethod: "mobilemoney", clientReference: REF, currencyCode: "ghs", amount: 125.5, charges: 0.5, amountAfterCharges: 125, isFulfilled: true, ...over } });
 
+const PROXY = `https://pp:${"s".repeat(24)}@proxy.example.com:3128`;
+
+describe("checkTransactionStatus routing", () => {
+  it("production without a proxy refuses to check (no silent direct connection)", async () => {
+    const http = fake(200, statusBody("Paid"));
+    const err = await checkTransactionStatus(cfg({ HUBTEL_ENV: "production" }), REF, http).catch((e) => e);
+    expect(err).toMatchObject({ kind: "proxy" });
+    expect(http).not.toHaveBeenCalled();
+  });
+  it("a failing proxy is an error, never a 'Paid'", async () => {
+    const http = failing(new TransportError("proxy", "proxy unreachable: ECONNREFUSED"));
+    const err = await checkTransactionStatus(cfg({ HUBTEL_ENV: "production", HUBTEL_HTTP_PROXY_URL: PROXY }), REF, http).catch((e) => e);
+    expect(err).toMatchObject({ kind: "proxy" });
+    expect(http).toHaveBeenCalledTimes(1);
+  });
+  it("sandbox status checks go direct (no allow-list there)", async () => {
+    const http = fake(200, statusBody("Paid"));
+    await checkTransactionStatus(cfg(), REF, http);
+    expect(http.mock.calls[0]![2].proxyUrl).toBeNull();
+  });
+});
+
 describe("checkTransactionStatus", () => {
   it("builds the documented GET URL with the collection account and clientReference", async () => {
     const http = fake(200, statusBody("Paid"));
-    await checkTransactionStatus(cfg({ HUBTEL_ENV: "production" }), REF, http);
-    const [url, init] = http.mock.calls[0]!;
+    await checkTransactionStatus(cfg({ HUBTEL_ENV: "production", HUBTEL_HTTP_PROXY_URL: PROXY }), REF, http);
+    const [url, init, opts] = http.mock.calls[0]!;
+    expect(opts.proxyUrl).toBe(PROXY); // the status check MUST use the fixed-IP proxy
     expect(url).toBe(`https://api-txnstatus.hubtel.com/transactions/11684/status?clientReference=${REF}`);
     expect(init.method).toBe("GET");
     expect(init.body).toBeUndefined();

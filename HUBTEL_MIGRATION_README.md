@@ -190,6 +190,7 @@ Hubtel only answers the "did this customer pay?" question for a server with a **
 Three ways to solve it (pick one later):
 1. Ask Netlify whether your plan can have a static IP (they call it "Private Connectivity").
 2. Pay for a small "static IP proxy" service. They give you a fixed address and a proxy link. Put the link in `HUBTEL_HTTP_PROXY_URL`. This is the easiest. See `docs/hubtel/static-ip-proxy/README.md`.
+   **Update:** the final design is our own TLS forward proxy on a VPS, used only for the status check: `docs/hubtel/static-ip-proxy/README.md` is the canonical guide (the `http://` form below is now only valid for localhost).
 3. Rent a small server with a fixed address and run the nginx file in `docs/hubtel/static-ip-proxy/`.
 
 Then send the fixed address to Hubtel and ask them to allow it. Also ask them: "Does the *start payment* call also need the allowed address?" (Their documents do not say.)

@@ -176,7 +176,7 @@ describe("httpRequest through an HTTP CONNECT proxy", () => {
     proxyMode = "deny";
     const err = await httpRequest(target(), { method: "GET", headers: {} }, { timeoutMs: 5000, proxyUrl: proxyUrl() }).catch((e) => e);
     expect(err).toBeInstanceOf(TransportError);
-    expect(err.kind).toBe("network");
+    expect(err.kind).toBe("proxy");
     expect(err.message).toMatch(/403/);
     expect(seen).toHaveLength(0);
   });

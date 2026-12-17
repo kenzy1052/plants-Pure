@@ -10,12 +10,16 @@ import tls from "node:tls";
  * through an HTTP forward proxy that has a static IP (a "QuotaGuard Static"-style service, or your own server)
  * using the standard CONNECT tunnel, so TLS still runs end-to-end between this server and Hubtel.
  * Only Node built-ins are used: no extra npm package.
+ *
+ * The proxy URL must be `https://user:password@proxy-host:port`: the connection to the proxy is TLS (certificate
+ * verified), so the proxy credentials never cross the internet in clear text. `http://` is accepted for
+ * localhost only (development and tests).
  */
 
 export type HttpInit = { method: "GET" | "POST"; headers: Record<string, string>; body?: string };
 export type HttpResult = { status: number; text: string };
 
-export type TransportErrorKind = "timeout" | "network" | "too_large";
+export type TransportErrorKind = "timeout" | "network" | "too_large" | "proxy";
 export class TransportError extends Error {
   constructor(public kind: TransportErrorKind, message: string) {
     super(message);
@@ -29,9 +33,13 @@ const MAX_BODY_BYTES = 1_000_000;
 
 /** Test hook: extra TLS options for the tunnelled request (e.g. a test CA). Never set in production code. */
 let tlsOverrides: tls.ConnectionOptions = {};
-export function __setTlsOverridesForTests(o: tls.ConnectionOptions | undefined) {
+let proxyTlsOverrides: tls.ConnectionOptions = {};
+export function __setTlsOverridesForTests(o: tls.ConnectionOptions | undefined, proxyO?: tls.ConnectionOptions) {
   tlsOverrides = o ?? {};
+  proxyTlsOverrides = proxyO ?? {};
 }
+
+const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
 export const httpRequest: HttpFn = async (url, init, opts) => {
   if (opts.proxyUrl) return viaProxy(url, init, opts.proxyUrl, opts.timeoutMs);
@@ -66,8 +74,9 @@ function viaProxy(rawUrl: string, init: HttpInit, rawProxy: string, timeoutMs: n
       reject(new TransportError("network", "invalid URL or proxy URL"));
       return;
     }
-    if (proxy.protocol !== "http:") {
-      reject(new TransportError("network", "HUBTEL_HTTP_PROXY_URL must start with http:// (HTTP CONNECT proxy)"));
+    const secure = proxy.protocol === "https:";
+    if (!secure && !(proxy.protocol === "http:" && LOOPBACK.has(proxy.hostname))) {
+      reject(new TransportError("proxy", "HUBTEL_HTTP_PROXY_URL must start with https:// (plain http:// is only allowed for localhost)"));
       return;
     }
     if (target.protocol !== "https:") {
@@ -98,19 +107,22 @@ function viaProxy(rawUrl: string, init: HttpInit, rawProxy: string, timeoutMs: n
       connectHeaders["Proxy-Authorization"] = `Basic ${Buffer.from(cred).toString("base64")}`;
     }
 
-    const connectReq = http.request({
+    // https.request runs TLS to the proxy with certificate and host-name checks ON (Proxy-Authorization is sent inside it).
+    const connectReq = (secure ? https : http).request({
       host: proxy.hostname,
-      port: Number(proxy.port || 80),
+      port: Number(proxy.port || (secure ? 443 : 80)),
       method: "CONNECT",
       path: `${target.hostname}:${target.port || 443}`,
       headers: connectHeaders,
+      ...(secure ? { servername: proxy.hostname, ...proxyTlsOverrides } : {}),
     });
     cleanups.push(() => connectReq.destroy());
 
     connectReq.on("connect", (res, socket) => {
       cleanups.push(() => socket.destroy());
       if (res.statusCode !== 200) {
-        done(() => reject(new TransportError("network", `proxy refused the tunnel (HTTP ${res.statusCode})`)));
+        const why = res.statusCode === 407 ? "proxy rejected our credentials" : res.statusCode === 403 ? "proxy does not allow this destination" : "proxy refused the tunnel";
+        done(() => reject(new TransportError("proxy", `${why} (HTTP ${res.statusCode})`)));
         return;
       }
       const req = https.request(
@@ -146,7 +158,7 @@ function viaProxy(rawUrl: string, init: HttpInit, rawProxy: string, timeoutMs: n
       if (init.body !== undefined) req.write(init.body);
       req.end();
     });
-    connectReq.on("error", (e) => done(() => reject(new TransportError("network", `proxy unreachable: ${e.message}`))));
+    connectReq.on("error", (e) => done(() => reject(new TransportError("proxy", `proxy unreachable: ${e.message}`))));
     connectReq.end();
   });
 }

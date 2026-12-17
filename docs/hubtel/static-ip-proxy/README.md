@@ -1,21 +1,129 @@
-# Giving Hubtel a fixed IP address
+# Hubtel fixed-IP proxy (canonical document)
 
-**Why:** Hubtel's status-check API answers only requests coming from an IP address that Hubtel has allow-listed (up to 4 addresses). Netlify's servers change IP addresses. Without a fixed IP, our server cannot confirm payments by itself.
+**Status:** code tested locally against a stand-in TLS proxy; the VPS configuration in this folder has **not** been run on a real server, and nothing has been tested against real Hubtel from the VPS yet. Steps marked *Sandbox* / *Production* below need that.
 
-**What does NOT work:** Supabase Edge Functions also have no fixed outgoing IP, so moving the check there does not help.
+## 1. Why, and what goes through the proxy
+Hubtel's Transaction Status Check (`api-txnstatus.hubtel.com`) answers only requests from allow-listed IPs ("Only requests from whitelisted IP(s) can reach the endpoint", Hubtel docs). Netlify's outgoing IPs change, so those calls leave through our VPS (`135.126.199.49`).
 
-## Option 1 — Netlify static IP (Enterprise "Private Connectivity")
-Ask Netlify sales whether your plan/region offers static IPs for functions. Not verified by us; likely the most expensive option.
+| Call | Goes through the VPS? |
+|---|---|
+| Initiate checkout (`payproxyapi.hubtel.com`) | **No.** Direct. (Hubtel's reference lists no allow-list for it; ask Hubtel to confirm, step 8.) |
+| Transaction Status Check, **production** | **Yes, always.** If no proxy is set the check refuses to run (nothing is marked paid). |
+| Transaction Status Check, **sandbox** | No. Direct. |
+| Hubtel callbacks to us | Not applicable (inbound). They are hints only; the status check decides. |
 
-## Option 2 — Static-IP forward proxy service (recommended for a small shop)
-1. Sign up with a static-IP proxy provider (QuotaGuard-style). Create an instance and note: the **proxy address**, port, user, password, and the **static IPs** (usually 2).
-2. In Netlify variables set `HUBTEL_HTTP_PROXY_URL=http://USER:PASSWORD@PROXYHOST:PORT` (must start with `http://`; the connection to Hubtel through it is still HTTPS end to end).
-3. Send the static IPs to your Hubtel Retail Support Executive for allow-listing (production, and Sandbox if they require it).
-4. Test: `HUBTEL_HTTP_PROXY_URL=… node scripts/hubtel/check-status.mjs <reference>` — expect HTTP 200, not 403.
-*How it works in the app:* `src/lib/server/hubtel-transport.server.ts` opens an HTTP CONNECT tunnel through the proxy and does TLS with Hubtel inside it (certificate checking stays on). Tested locally with a fake proxy and server; **not yet run through a real proxy to real Hubtel**.
+## 2. How it works
+```
+Netlify function --TLS (verified)--> stunnel :8443 on VPS --> Squid 127.0.0.1:3128 --TLS to Hubtel (verified)--> api-txnstatus.hubtel.com
+                  Proxy-Authorization travels inside this TLS                 CONNECT allowed only to that host, port 443
+```
+* Code: `src/lib/server/hubtel-transport.server.ts` (proxy connection, CONNECT, TLS to Hubtel inside the tunnel) and `hubtel.server.ts` (`send(..., viaProxy)`; only `checkTransactionStatus` passes `true`).
+* The proxy URL must be `https://USER:PASSWORD@HOST:PORT`, password ≥ 24 characters. `http://` is accepted only for localhost. No fallback to a direct connection: a proxy failure leaves the payment pending, and the reconciliation job tries again.
+* Errors show codes like `proxy: proxy rejected our credentials (HTTP 407)`; credentials are never logged or shown.
 
-## Option 3 — Your own reverse proxy on a small server with a fixed IP
-Use `nginx.conf` in this folder on a VPS with a fixed IP, then set `HUBTEL_CHECKOUT_BASE_URL=https://pay-proxy.your-domain.example` and `HUBTEL_STATUS_BASE_URL=https://pay-proxy.your-domain.example/status` (adjust to your paths). You are responsible for keeping that server secure and up to date; add a secret header or IP restriction so only your Netlify app can use it. The nginx file is an **untested starting point**.
+## 3. DNS (you must create this first)
+At the DNS dashboard of **plantsandpure.com** (wherever its nameservers are managed):
 
-## What to send Hubtel (copy and paste)
-> Hello, we are Plants & Pure (Collection Account No. ______). Please allow-list these static IPv4 addresses for our Hubtel API access (status check, and the initiate call if required): ______ . Could you also confirm (1) whether the Online Checkout initiate endpoint needs the allow-listed IP, and (2) the exact Sandbox URLs for initiate and status check. Thank you.
+| Type | Name | Value | TTL |
+|---|---|---|---|
+| A | `hubtel-proxy` | `135.126.199.49` | 300 |
+
+That makes the proxy hostname `hubtel-proxy.plantsandpure.com`. Check it from your laptop: `nslookup hubtel-proxy.plantsandpure.com` must show `135.126.199.49` before you continue. (If you don't control that domain's DNS, tell me and we'll use another hostname.)
+
+## 4. VPS setup (Ubuntu 24.04, as root). Run in order.
+Replace `HOSTNAME` with `hubtel-proxy.plantsandpure.com` where it appears.
+```bash
+# 1. Packages
+apt install -y squid apache2-utils stunnel4 certbot ufw
+
+# 2. Firewall: SSH, 80 (only for certificate issue/renewal) and 8443 (proxy). Squid itself is not exposed.
+ufw allow 22/tcp && ufw allow 80/tcp && ufw allow 8443/tcp
+ufw --force enable && ufw status
+
+# 3. TLS certificate (needs the DNS record above)
+certbot certonly --standalone -d HOSTNAME --agree-tos -m YOUR_EMAIL --non-interactive
+printf '#!/bin/sh\nsystemctl restart stunnel4\n' > /etc/letsencrypt/renewal-hooks/deploy/restart-stunnel.sh
+chmod +x /etc/letsencrypt/renewal-hooks/deploy/restart-stunnel.sh
+
+# 4. Proxy password (shown ONCE; save it in a password manager; it is not stored in clear text on the VPS)
+PW=$(openssl rand -hex 24)
+echo "$PW" | htpasswd -iBc /etc/squid/passwd pp
+chown root:proxy /etc/squid/passwd && chmod 640 /etc/squid/passwd
+echo "PROXY PASSWORD (copy now): $PW"; unset PW
+
+# 5. Squid: install squid.conf from this folder
+cp /etc/squid/squid.conf /etc/squid/squid.conf.orig
+nano /etc/squid/squid.conf        # delete everything, paste squid.conf from this folder, save
+squid -k parse                    # must end without ERROR
+systemctl enable --now squid && systemctl restart squid
+
+# 6. stunnel: install stunnel.conf (with HOSTNAME replaced)
+nano /etc/stunnel/hubtel-proxy.conf   # paste stunnel.conf from this folder
+systemctl enable --now stunnel4 && systemctl restart stunnel4
+```
+The `ufw` rules above leave SSH open; keep using SSH keys and consider disabling password logins for root later.
+
+## 5. Check services and logs
+```bash
+systemctl status squid stunnel4 --no-pager
+ss -tlnp | grep -E '3128|8443'        # 3128 must say 127.0.0.1, 8443 0.0.0.0
+tail -f /var/log/squid/access.log      # one line per tunnel: user, destination, result
+tail -f /var/log/stunnel4/hubtel-proxy.log
+systemctl is-enabled squid stunnel4    # both must say enabled (they start again after a reboot)
+```
+
+## 6. Prove the outgoing IP is 135.126.199.49
+```bash
+curl -4 -s https://api.ipify.org; echo          # the VPS's own IPv4 (direct, not through the proxy)
+```
+To prove it *through the proxy*, temporarily uncomment the two `ipcheck` lines in `squid.conf`, run `systemctl reload squid`, then:
+```bash
+read -rsp 'Proxy password: ' PW; echo           # typed silently, not saved in shell history
+curl -s --proxy "https://HOSTNAME:8443" --proxy-user "pp:$PW" https://api.ipify.org; echo
+unset PW
+```
+It must print `135.126.199.49`. **Then comment the two lines out again and `systemctl reload squid`.** Also confirm the proxy refuses other sites: the same command with `https://example.com` must fail (`403`).
+
+## 7. Netlify configuration
+Site configuration → Environment variables (Production, and make sure **Functions** scope is included):
+
+| Variable | Value |
+|---|---|
+| `HUBTEL_HTTP_PROXY_URL` | `https://pp:PROXY_PASSWORD@HOSTNAME:8443` |
+| `HUBTEL_ENV` | `sandbox` for now |
+| `APP_URL`, `PAYMENT_RECONCILE_SECRET` | already set; both must be visible to **Functions** (the scheduled job reads them) |
+
+`HUBTEL_ALLOW_DIRECT_STATUS=true` exists only for hosting that has its own fixed IP: do **not** set it on Netlify. Deploy again after any change.
+
+## 8. What to send Hubtel (your Retail Systems Engineer)
+> Hello, we are Plants & Pure, Collection Account No. ______. Please allow-list this static IPv4 address for the Transaction Status Check API (`api-txnstatus.hubtel.com`), for Production (and Sandbox if required): **135.126.199.49**. Please also confirm (1) that Online Checkout initiate (`payproxyapi.hubtel.com`) needs no allow-listing, and (2) the Sandbox URLs for initiate and status check. Thank you.
+
+Hubtel allows up to 4 addresses per service.
+
+## 9. Sandbox tests (Sandbox keys, `HUBTEL_ENV=sandbox`)
+1. Pay an order with test number `233240000001`: you are redirected to Hubtel, return to the site, the order becomes paid once, and you get the Telegram alert and email.
+2. Cancel on the Hubtel page: the order stays unpaid, no alert.
+3. Pay, then close the tab before returning: within ~1–2 minutes the reconciliation job marks it paid (Netlify → Functions → `reconcile-hubtel-payments` → logs show `payments.reconcile_job`).
+4. Pay the same order twice quickly: only one order, stock reduced once.
+5. Sandbox status checks go direct (Hubtel's sandbox has no allow-list), so the proxy itself is first exercised in launch step 4 below.
+
+## 10. Production launch checklist
+1. Hubtel confirms the IP is allow-listed for Production.
+2. VPS steps 4–6 done; proxy test through the VPS prints `135.126.199.49`; the `ipcheck` lines are commented out.
+3. Netlify: production keys in `HUBTEL_API_ID`, `HUBTEL_API_KEY`, `HUBTEL_COLLECTION_ACCOUNT`; `HUBTEL_HTTP_PROXY_URL` set; `HUBTEL_ENV=production`; redeploy.
+4. Production status check test (read-only, moves no money), on the VPS: `read -rsp 'Proxy password: ' P; read -rsp 'Hubtel API key: ' K; curl -s --proxy "https://HOSTNAME:8443" --proxy-user "pp:$P" -u "API_ID:$K" "https://api-txnstatus.hubtel.com/transactions/COLLECTION_ACCOUNT/status?clientReference=ANY_REAL_REFERENCE"; unset P K`. Expect JSON from Hubtel, not `403`.
+5. One real small order, paid by you. Check order paid once, alert received.
+6. Watch the logs for `verification_stuck`.
+
+## 11. Rollback
+Set `HUBTEL_ENV=sandbox` and redeploy (customers can no longer pay for real: tell them first), or restore the previous Netlify variable values. To stop the proxy: `systemctl stop stunnel4 squid`. Unverified payments stay pending and are picked up by the reconciliation job when the proxy is back; nothing is lost.
+
+## 12. Common errors
+| You see | Meaning / fix |
+|---|---|
+| `proxy: proxy rejected our credentials (HTTP 407)` | Wrong proxy user/password in `HUBTEL_HTTP_PROXY_URL` (special characters must be URL-encoded; the generated hex password needs none) |
+| `proxy: proxy does not allow this destination (HTTP 403)` | Squid ACL: only `api-txnstatus.hubtel.com:443` is allowed |
+| `proxy: proxy unreachable: ...certificate...` | Certificate expired/not for this hostname: `certbot renew`, restart stunnel4 |
+| `proxy: proxy unreachable: ECONNREFUSED` / timeout | stunnel/Squid down or port 8443 blocked: step 5 |
+| `ip_blocked` (HTTP 403 from Hubtel) | Hubtel has not allow-listed `135.126.199.49` yet |
+| `Production status checks need HUBTEL_HTTP_PROXY_URL` | Production without a proxy: set it (step 7) |
