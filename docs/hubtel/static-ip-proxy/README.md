@@ -127,3 +127,19 @@ Set `HUBTEL_ENV=sandbox` and redeploy (customers can no longer pay for real: tel
 | `proxy: proxy unreachable: ECONNREFUSED` / timeout | stunnel/Squid down or port 8443 blocked: step 5 |
 | `ip_blocked` (HTTP 403 from Hubtel) | Hubtel has not allow-listed `135.126.199.49` yet |
 | `Production status checks need HUBTEL_HTTP_PROXY_URL` | Production without a proxy: set it (step 7) |
+
+## 13. When a payment does not go through: what the customer sees
+Hubtel's own wording is stored with the payment and shown on the payment page, with advice (`explainFailure` in `src/lib/payment-state.ts`). A failure is only shown once the status check confirms *Unpaid*, so it needs the allow-listed IP in production.
+
+| Hubtel says (callback code / description) | Customer sees |
+|---|---|
+| 2001, insufficient funds / limit reached | Not enough funds or a limit was reached; top up or use another number/card |
+| 2001, wrong or no PIN | The PIN was missing or wrong; try again |
+| 2001, USSD session timeout / not approved in time | The approval prompt timed out; try again and approve quickly |
+| 2001, card declined | Card declined by the bank; try another card or mobile money |
+| 2001, FRI not found / wrong number or channel | That number can't be charged; check it matches the network |
+| 2001, payment processor error | Network problem; try again in a few minutes |
+| 0005 (state unknown) | Never treated as failed: stays "confirming" until the status check decides |
+| 4000 / 4070 when starting | "Details not accepted" / "can't process this amount"; contact us |
+| Customer cancels or leaves | "Payment cancelled", then a retry button (after the status check confirms nothing was charged) |
+| Status check blocked (403 / timeout, IP not allow-listed yet) | Payment stays "confirming"; it is rechecked every few minutes and settles by itself once Hubtel approves the IP. Nothing needs redeploying |

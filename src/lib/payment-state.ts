@@ -25,9 +25,32 @@ export type PublicPaymentStatus = {
   /** Started before we moved from Paystack to Hubtel: it can no longer be checked automatically. */
   legacy: boolean;
   ageSeconds: number;
+  /** Hubtel's own wording for a failed payment (e.g. "insufficient funds"), cleaned for display. null when there is none. */
+  providerMessage: string | null;
   /** How long to wait before asking again. null = this result is final, stop asking. */
   pollAfterMs: number | null;
 };
+
+/**
+ * Turns Hubtel's failure wording (callback description / status message, code 2001 and friends) into advice the
+ * customer can act on. Hubtel groups many causes under one code, so the text is what tells them apart.
+ */
+export function explainFailure(providerMessage: string | null): string {
+  const m = (providerMessage ?? "").toLowerCase();
+  if (/insufficient|not enough|balance|limit|counter/.test(m)) return "Your wallet or account doesn't have enough funds, or it has reached a limit. Top up, or use another number or card, then try again.";
+  if (/pin|passcode|password/.test(m)) return "The PIN entered was missing or wrong. Please try again and enter your mobile money PIN carefully.";
+  if (/time.?out|timed out|expired|session|no response|not approved|did not approve/.test(m)) return "The approval prompt timed out before it was approved. Please try again and approve it as soon as it appears on your phone.";
+  if (/declin|card|issuer|bank/.test(m)) return "Your card was declined by your bank. Please try another card, or pay with mobile money.";
+  if (/not found|fri|number|channel|msisdn|subscriber|wallet/.test(m)) return "That number couldn't be charged. Check that it matches the network you chose (MTN, Telecel or AT) and try again.";
+  if (/processor|network|retry|unable|exception|try again/.test(m)) return "The payment network had a problem. Please try again in a few minutes.";
+  return "Your payment was unsuccessful. You haven't been charged for this attempt. Please try again.";
+}
+
+/** Keeps only plain, short text from Hubtel before it reaches the page. */
+export function cleanProviderMessage(raw: string | null | undefined): string | null {
+  const t = (raw ?? "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 160);
+  return t || null;
+}
 
 /** States that end the story of this payment attempt for the page. */
 export const DEFINITIVE_STATES: ReadonlySet<PaymentState> = new Set(["paid", "failed", "cancelled", "expired", "needs_review", "refunded"]);
@@ -81,7 +104,7 @@ export function describePayment(input: { status: PublicPaymentStatus | null; err
     case "needs_review":
       return { tone: "warning", icon: "clock", title: "Payment received — we're reviewing your order", body: "We'll contact you shortly about your order. You don't need to pay again.", spinner: false, actions: status.trackingCode ? ["track", "contact"] : ["contact"] };
     case "failed":
-      return { tone: "danger", icon: "cross", title: "Payment didn't go through", body: "Your payment was unsuccessful. You haven't been charged for this attempt. Please try again.", spinner: false, actions: retry };
+      return { tone: "danger", icon: "cross", title: "Payment didn't go through", body: explainFailure(status.providerMessage) + (status.providerMessage ? ` Message from Hubtel: "${status.providerMessage}"` : ""), spinner: false, actions: retry };
     case "cancelled":
       return { tone: "neutral", icon: "cross", title: "Payment cancelled", body: "You cancelled this payment. No payment confirmation was received. You can try again whenever you're ready.", spinner: false, actions: retry };
     case "expired":

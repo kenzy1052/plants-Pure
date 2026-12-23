@@ -1,5 +1,5 @@
 import { trackingCode } from "../tracking";
-import type { PaymentState, PublicPaymentStatus } from "../payment-state";
+import { cleanProviderMessage, type PaymentState, type PublicPaymentStatus } from "../payment-state";
 import {
   callbackToken,
   checkTransactionStatus,
@@ -278,6 +278,7 @@ export function toPublicStatus(snap: Snapshot, verification: "ok" | "unavailable
     cancelRequested,
     legacy,
     ageSeconds,
+    providerMessage: state === "failed" ? cleanProviderMessage(p.gateway_response ?? p.failure_reason) : null,
     pollAfterMs,
   };
 }
@@ -325,6 +326,10 @@ function publicFromHubtel(err: unknown): PublicError {
   if (err instanceof HubtelError) {
     const code = tag(["HUBTEL", err.kind, err.httpStatus, err.hubtelCode].filter(Boolean).join("-"));
     if (err.kind === "auth") return new PublicError("Payments are not available right now. Please try again shortly." + code, "not_configured");
+    // Hubtel's documented codes for a request that was refused at the start.
+    if (err.hubtelCode === "4070") return new PublicError("We can't process a payment of this amount right now. Please contact us and we'll help you complete your order." + code, "upstream");
+    if (err.hubtelCode === "4000") return new PublicError("Some of your details weren't accepted by the payment provider. Please check your name and phone number, then try again." + code, "upstream");
+    if (err.hubtelCode === "0005") return new PublicError("The payment network couldn't be reached. Please try again in a few minutes." + code, "upstream");
     if (err.kind === "timeout" || err.kind === "network" || err.kind === "upstream") return new PublicError("The payment provider took too long to respond. Please try again." + code, "upstream");
     return new PublicError("We couldn't start your payment. Please try again." + code, "upstream");
   }

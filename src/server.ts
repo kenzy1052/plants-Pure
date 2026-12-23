@@ -2,7 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
-import { comingSoonApplies, comingSoonResponse } from "./lib/coming-soon";
+import { comingSoonGate } from "./lib/coming-soon";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -48,7 +48,8 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     // The public domain shows only the "coming soon" page until launch (see lib/coming-soon.ts).
-    if (comingSoonApplies(request)) return comingSoonResponse(request);
+    const held = comingSoonGate(request);
+    if (held) return held;
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);

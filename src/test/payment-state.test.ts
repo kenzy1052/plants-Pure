@@ -4,6 +4,8 @@ import {
   REFERENCE_PATTERN,
   createPaymentPoller,
   describePayment,
+  explainFailure,
+  cleanProviderMessage,
   isDefinitive,
   type PaymentState,
   type PollStopReason,
@@ -23,6 +25,7 @@ function status(over: Partial<PublicPaymentStatus> = {}): PublicPaymentStatus {
     cancelRequested: false,
     legacy: false,
     ageSeconds: 10,
+    providerMessage: null,
     pollAfterMs: 3000,
     ...over,
   };
@@ -337,5 +340,22 @@ describe("createPaymentPoller (fake timers)", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(h.check).toHaveBeenCalledTimes(1);
     h.poller.stop();
+  });
+});
+
+describe("explainFailure — Hubtel's wording becomes advice the customer can act on", () => {
+  it.each([
+    ["Insufficient funds", /enough funds/],
+    ["Customer entered invalid PIN", /PIN/],
+    ["USSD session timeout", /timed out/],
+    ["Decline - General decline of the card", /card was declined/],
+    ["MTN Exception: Account Holder with FRI Not Found", /number couldn't be charged/],
+    ["Transaction failed due to an error with the Payment Processor", /network had a problem/],
+  ])("%s", (msg, expected) => {
+    expect(explainFailure(msg)).toMatch(expected);
+  });
+  it("falls back to a safe sentence and strips markup", () => {
+    expect(explainFailure(null)).toMatch(/unsuccessful/);
+    expect(cleanProviderMessage(" <b>Insufficient</b>\nfunds ")).toBe("b Insufficient /b funds");
   });
 });
