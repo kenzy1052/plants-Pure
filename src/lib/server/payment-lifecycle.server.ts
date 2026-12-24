@@ -457,6 +457,13 @@ export async function handleHubtelCallback(input: CallbackInput, deps: Deps = {}
   }
   const reference = cb.reference;
 
+  // Sandbox integration check: Hubtel's synthetic callbacks cannot know our per-payment secret, so a separate fixed
+  // secret is accepted ONLY in sandbox, and ONLY to acknowledge. It never touches a payment or an order.
+  if (cfg.certificationToken && input.token === cfg.certificationToken) {
+    plog("certification_callback", { reference, code: cb.responseCode, status: cb.status });
+    return { status: 200, body: { received: true, certification: true } };
+  }
+
   if (!verifyCallbackToken(cfg.callbackSecret, reference, input.token)) {
     plog("callback_rejected", { reference, reason: "bad_token" });
     return { status: 401, body: { error: "invalid_token" } };

@@ -31,6 +31,10 @@ export type HubtelConfig = {
   proxyUrl: string | null;
   /** Production only: lets the status check go straight out. Needs a fixed IP at Netlify, which a normal plan does not have. */
   allowDirectStatus: boolean;
+  /** Sandbox only: a fixed secret that lets Hubtel's integration check send synthetic callbacks (they cannot know our per-payment secret). */
+  certificationToken: string | null;
+  /** Sandbox only: value for Hubtel's `Hubtel-Simulate` header (timeout, 500, 503, rate_limit, slow:4000) to rehearse failures. */
+  simulate: string | null;
   callbackIps: string[];
   enforceCallbackIp: boolean;
 };
@@ -103,6 +107,11 @@ export function loadHubtelConfig(e: Record<string, string | undefined> = process
     if (why) problems.push(`HUBTEL_HTTP_PROXY_URL (${why})`);
   }
 
+  const certTok = (e["HUBTEL_CERTIFICATION_TOKEN"] ?? "").trim();
+  if (envName === "sandbox" && certTok && !/^[A-Za-z0-9_-]{24,}$/.test(certTok)) problems.push("HUBTEL_CERTIFICATION_TOKEN (at least 24 letters, digits, - or _)");
+  const simulate = (e["HUBTEL_SIMULATE"] ?? "").trim();
+  if (envName === "sandbox" && simulate && !/^(timeout|500|503|rate_limit|slow:\d{1,5})$/.test(simulate)) problems.push("HUBTEL_SIMULATE (timeout, 500, 503, rate_limit or slow:4000)");
+
   if (problems.length) throw new HubtelConfigError(problems);
 
   const sandbox = envName === "sandbox";
@@ -118,6 +127,8 @@ export function loadHubtelConfig(e: Record<string, string | undefined> = process
     callbackSecret: secret,
     proxyUrl: proxy || null,
     allowDirectStatus: (e["HUBTEL_ALLOW_DIRECT_STATUS"] ?? "").trim().toLowerCase() === "true",
+    certificationToken: sandbox && certTok ? certTok : null,
+    simulate: sandbox && simulate ? simulate : null,
     callbackIps: ips.length ? ips : DEFAULT_CALLBACK_IPS,
     enforceCallbackIp: (e["HUBTEL_ENFORCE_CALLBACK_IP"] ?? "").trim().toLowerCase() === "true",
   };
@@ -221,7 +232,7 @@ function parseJson(text: string): unknown {
 
 async function send(http: HttpFn, cfg: HubtelConfig, url: string, init: { method: "GET" | "POST"; body?: string }, timeoutMs: number, viaProxy = false) {
   try {
-    return await http(url, { method: init.method, body: init.body, headers: { Authorization: basicAuth(cfg), Accept: "application/json", "Content-Type": "application/json", "Cache-Control": "no-cache" } }, { timeoutMs, proxyUrl: viaProxy ? cfg.proxyUrl : null });
+    return await http(url, { method: init.method, body: init.body, headers: { Authorization: basicAuth(cfg), Accept: "application/json", "Content-Type": "application/json", "Cache-Control": "no-cache" , ...(cfg.simulate ? { "Hubtel-Simulate": cfg.simulate } : {}) } }, { timeoutMs, proxyUrl: viaProxy ? cfg.proxyUrl : null });
   } catch (err) {
     if (err instanceof TransportError) throw new HubtelError(err.kind === "timeout" ? "timeout" : err.kind === "proxy" ? "proxy" : "network", err.message);
     throw new HubtelError("network", err instanceof Error ? err.message : "network error");

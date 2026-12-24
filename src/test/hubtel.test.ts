@@ -523,3 +523,17 @@ describe("checkTransactionStatus", () => {
     expect(`${err.message}`).not.toContain(API_KEY);
   });
 });
+
+describe("sandbox-only helpers", () => {
+  const tok = "a".repeat(32);
+  it("certification token and simulate header exist only in sandbox", () => {
+    expect(cfg({ HUBTEL_CERTIFICATION_TOKEN: tok, HUBTEL_SIMULATE: "slow:4000" })).toMatchObject({ certificationToken: tok, simulate: "slow:4000" });
+    const prod = cfg({ HUBTEL_ENV: "production", HUBTEL_HTTP_PROXY_URL: "http://127.0.0.1:3128", HUBTEL_CERTIFICATION_TOKEN: tok, HUBTEL_SIMULATE: "500" });
+    expect(prod.certificationToken).toBeNull();
+    expect(prod.simulate).toBeNull();
+  });
+  it("rejects a short token and an unknown simulate value", () => {
+    expect(() => cfg({ HUBTEL_CERTIFICATION_TOKEN: "short" })).toThrow(/HUBTEL_CERTIFICATION_TOKEN/);
+    expect(() => cfg({ HUBTEL_SIMULATE: "explode" })).toThrow(/HUBTEL_SIMULATE/);
+  });
+});

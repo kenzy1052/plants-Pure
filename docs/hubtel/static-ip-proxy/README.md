@@ -101,11 +101,30 @@ Site configuration → Environment variables (Production, and make sure **Functi
 Hubtel allows up to 4 addresses per service.
 
 ## 9. Sandbox tests (Sandbox keys, `HUBTEL_ENV=sandbox`)
-1. Pay an order with test number `233240000001`: you are redirected to Hubtel, return to the site, the order becomes paid once, and you get the Telegram alert and email.
-2. Cancel on the Hubtel page: the order stays unpaid, no alert.
-3. Pay, then close the tab before returning: within ~1–2 minutes the reconciliation job marks it paid (Netlify → Functions → `reconcile-hubtel-payments` → logs show `payments.reconcile_job`).
-4. Pay the same order twice quickly: only one order, stock reduced once.
-5. Sandbox status checks go direct (Hubtel's sandbox has no allow-list), so the proxy itself is first exercised in launch step 4 below.
+Hubtel's sandbox has fixed test numbers (source: developers.hubtel.com/docs/testing). Pay a small order on the Netlify site with each, choosing Mobile Money on the Hubtel page:
+
+| Number | Hubtel simulates | What OUR site must do |
+|---|---|---|
+| `233240000001` | Approved | Order paid once, Telegram alert, email |
+| `233240000002` | Insufficient funds | Payment page: "not enough funds…" plus Hubtel's wording; order stays unpaid |
+| `233240000003` | Customer declines | Failed page with a retry button |
+| `233240000004` | No response | After ~5 minutes: "timed out"/expired; unpaid |
+| `233240000005` | Success, callback LOST | Order becomes paid within ~1–5 minutes through the reconciliation job (the status check) |
+| `233240000006` | Duplicate callback | Paid exactly once, stock reduced once |
+| `233240000007` | Pending callback after success | Stays paid |
+| `233240000008` | Not a mobile-money wallet | Hubtel rejects it; no order is paid |
+| Cards `4000 0000 0000 0002` / `…0010` | Approved / declined | Same as 001 / 003 |
+
+Failure rehearsals: set `HUBTEL_SIMULATE` in Netlify to `timeout`, `500`, `503`, `rate_limit` or `slow:4000` (sandbox only), redeploy, try to pay: checkout must show a calm message and never a paid order. Remove the variable afterwards.
+
+### Hubtel's Integration Check (Workbench → Webhooks → Integration checks)
+Hubtel's check sends synthetic callbacks that our per-payment secret can't match, so for the check only:
+1. Make a secret: `node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"`
+2. Netlify: `HUBTEL_CERTIFICATION_TOKEN=<that secret>` (sandbox only; it can only acknowledge, never touch an order). Redeploy.
+3. In Workbench use this callback URL: `https://plantspure.netlify.app/api/public/webhooks/hubtel/<that secret>`
+4. Run the check. Do the 233240000002 and 233240000005 payments (above) first so Hubtel can see them.
+5. The optional "fulfilment lookup" route (`HUBTEL_CERTIFICATION_ROUTE=true`) returns our real stored result, which is 0 for Hubtel's made-up references. Leave it off for the check (it then says "not checked") and show exactly-once with number `…006` instead.
+6. Afterwards remove `HUBTEL_CERTIFICATION_TOKEN`.
 
 ## 10. Production launch checklist
 1. Hubtel confirms the IP is allow-listed for Production.

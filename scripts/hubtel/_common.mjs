@@ -47,7 +47,8 @@ export function request(url, { method = "GET", headers = {}, body, proxy, timeou
     // HTTPS through a forward proxy: ask the proxy for a tunnel, then speak TLS through it.
     const p = new URL(proxy);
     const auth = p.username ? { "Proxy-Authorization": "Basic " + Buffer.from(`${decodeURIComponent(p.username)}:${decodeURIComponent(p.password)}`).toString("base64") } : {};
-    const c = http.request({ host: p.hostname, port: p.port || 80, method: "CONNECT", path: `${u.hostname}:${u.port || 443}`, headers: { Host: `${u.hostname}:${u.port || 443}`, ...auth }, timeout: timeoutMs });
+    const secure = p.protocol === "https:"; // our VPS proxy speaks TLS (certificate checked); http:// is for localhost only
+    const c = (secure ? https : http).request({ host: p.hostname, port: p.port || (secure ? 443 : 80), ...(secure ? { servername: p.hostname } : {}), method: "CONNECT", path: `${u.hostname}:${u.port || 443}`, headers: { Host: `${u.hostname}:${u.port || 443}`, ...auth }, timeout: timeoutMs });
     c.on("connect", (res, socket) => {
       if (res.statusCode !== 200) { socket.destroy(); return reject(new Error(`proxy refused the tunnel (HTTP ${res.statusCode})`)); }
       finish({ createConnection: () => tls.connect({ socket, servername: u.hostname }), agent: undefined });
